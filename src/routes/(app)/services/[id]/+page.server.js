@@ -1,6 +1,27 @@
 import { error } from '@sveltejs/kit';
 import { fail, redirect } from '@sveltejs/kit';
 
+/**
+ * The two columns that say WHO is assigned: the member (profile_id) and the
+ * name to show (person_label). No member picked → both empty.
+ * @param {App.Locals['supabase']} supabase
+ * @param {FormDataEntryValue | null} profile_id
+ * @returns {Promise<{ profile_id: string | null, person_label: string | null }>}
+ */
+async function findPerson(supabase, profile_id) {
+	if (typeof profile_id !== 'string' || !profile_id) {
+		return { profile_id: null, person_label: null };
+	}
+
+	const { data: member } = await supabase
+		.from('profiles')
+		.select('full_name')
+		.eq('id', profile_id)
+		.maybeSingle();
+
+	return { profile_id, person_label: member?.full_name ?? null };
+}
+
 /** @satisfies {import('./$types').Actions} */
 export const actions = {
 	addSection: async ({ request, locals, params }) => {
@@ -56,18 +77,16 @@ export const actions = {
 
 		const position = (last?.position ?? 0) + 1;
 
-		const { error: insertError } = await locals.supabase
-			.from('service_items')
-			.insert({
-				section_id,
-				action,
-				position,
-				who: formdata.get('who') || null,
-				sound: formdata.get('sound') || null,
-				screen: formdata.get('screen') || null,
-				fixed_start: fixed_start || null,
-				duration_min: duration ? Number(duration) : null
-			});
+		const { error: insertError } = await locals.supabase.from('service_items').insert({
+			section_id,
+			action,
+			position,
+			who: formdata.get('who') || null,
+			sound: formdata.get('sound') || null,
+			screen: formdata.get('screen') || null,
+			fixed_start: fixed_start || null,
+			duration_min: duration ? Number(duration) : null
+		});
 
 		if (insertError) {
 			return fail(400, { message: insertError.message });
@@ -346,6 +365,118 @@ export const actions = {
 		return { success: true };
 	},
 
+	// draft → submitted (leaders and pastors). The database function checks who may.
+	submit: async ({ locals, params }) => {
+		const { error: submitError } = await locals.supabase.rpc('submit_service', {
+			target_service_id: params.id
+		});
+
+		if (submitError) {
+			return fail(400, { message: submitError.message });
+		}
+
+		return { success: true };
+	},
+
+	// A position in a team, e.g. "Keys" in Worship, optionally with a member already picked
+	addAssignment: async ({ request, locals, params }) => {
+		const formdata = await request.formData();
+		const team_id = formdata.get('team_id');
+		const role_name = formdata.get('role_name');
+		const profile_id = formdata.get('profile_id');
+
+		if (
+			typeof team_id !== 'string' ||
+			!team_id ||
+			typeof role_name !== 'string' ||
+			!role_name.trim()
+		) {
+			return fail(400, { message: 'Give the position a name, e.g. Keys' });
+		}
+
+		const person = await findPerson(locals.supabase, profile_id);
+
+		const { data: last } = await locals.supabase
+			.from('service_assignments')
+			.select('position')
+			.eq('service_id', params.id)
+			.order('position', { ascending: false })
+			.limit(1)
+			.maybeSingle();
+
+		const { error: insertError } = await locals.supabase.from('service_assignments').insert({
+			service_id: params.id,
+			team_id,
+			role_name: role_name.trim(),
+			...person,
+			position: (last?.position ?? 0) + 1
+		});
+
+		if (insertError) {
+			return fail(400, { message: insertError.message });
+		}
+
+		return { success: true };
+	},
+
+	// Pick (or clear) the member for one team position
+	assignMember: async ({ request, locals }) => {
+		const formdata = await request.formData();
+		const assignment_id = formdata.get('assignment_id');
+
+		if (typeof assignment_id !== 'string' || !assignment_id) {
+			return fail(400, { message: 'Assignment ID is missing' });
+		}
+
+		const person = await findPerson(locals.supabase, formdata.get('profile_id'));
+
+		const { data: updated, error: updateError } = await locals.supabase
+			.from('service_assignments')
+			.update(person)
+			.eq('id', assignment_id)
+			.select('id');
+
+		if (updateError) {
+			return fail(400, { message: updateError.message });
+		}
+
+		// RLS filtered the row away: no error, but nothing was updated
+		if (updated.length === 0) {
+			return fail(403, {
+				message: 'You can only schedule your own team, while the program is a draft'
+			});
+		}
+
+		return { success: true };
+	},
+
+	deleteAssignment: async ({ request, locals }) => {
+		const formdata = await request.formData();
+		const assignment_id = formdata.get('assignment_id');
+
+		if (typeof assignment_id !== 'string' || !assignment_id) {
+			return fail(400, { message: 'Assignment ID is missing' });
+		}
+
+		const { data: deleted, error: deleteError } = await locals.supabase
+			.from('service_assignments')
+			.delete()
+			.eq('id', assignment_id)
+			.select('id');
+
+		if (deleteError) {
+			return fail(400, { message: deleteError.message });
+		}
+
+		if (deleted.length === 0) {
+			return fail(403, {
+				message: 'You can only schedule your own team, while the program is a draft'
+			});
+		}
+
+		return { success: true };
+	},
+
 	unapprove: async ({ locals, params }) => {
 		const { data: updated, error: approveError } = await locals.supabase
 			.from('services')
@@ -367,38 +498,38 @@ export const actions = {
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ locals, parent }) => {
-	const { service, profile } = await parent();
+	const { service, profile, ledTeamIds } = await parent();
+
+	const isPastor = profile?.role === 'pastor';
+	const isLeader = ledTeamIds.length > 0;
 
 	// Members only see the program, so they don't need any of this
-	if (profile?.role !== 'pastor') {
-		return { members: [], unavailableIds: [] };
+	if (!isPastor && !isLeader) {
+		return { members: [], unavailableIds: [], teamMembers: [] };
 	}
 
-	const { data: members, error: membersError } = await locals.supabase
-		.from('profiles')
-		.select('id, full_name')
-		.order('full_name');
+	// RLS decides how much each query returns:
+	// a pastor gets everyone, a leader only the people in the teams they lead.
+	const [membersResult, teamMembersResult, blocksResult] = await Promise.all([
+		locals.supabase.from('profiles').select('id, full_name').order('full_name'),
+		locals.supabase.from('team_members').select('team_id, profile_id'),
+		service.service_date
+			? locals.supabase
+					.from('availability_blocks')
+					.select('profile_id')
+					.lte('starts_on', service.service_date)
+					.gte('ends_on', service.service_date)
+			: Promise.resolve({ data: [], error: null })
+	]);
 
-	if (membersError) {
-		error(500, { message: membersError.message });
-	}
-
-	if (!service.service_date) {
-		return { members: members ?? [], unavailableIds: [] };
-	}
-
-	const { data: blocks, error: blocksError } = await locals.supabase
-		.from('availability_blocks')
-		.select('profile_id')
-		.lte('starts_on', service.service_date)
-		.gte('ends_on', service.service_date);
-
-	if (blocksError) {
-		error(500, { message: blocksError.message });
+	const queryError = membersResult.error ?? teamMembersResult.error ?? blocksResult.error;
+	if (queryError) {
+		error(500, { message: queryError.message });
 	}
 
 	return {
-		members: members ?? [],
-		unavailableIds: (blocks ?? []).map((b) => b.profile_id)
+		members: membersResult.data ?? [],
+		teamMembers: teamMembersResult.data ?? [],
+		unavailableIds: (blocksResult.data ?? []).map((b) => b.profile_id)
 	};
 };

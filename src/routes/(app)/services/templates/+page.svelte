@@ -1,20 +1,21 @@
 <script>
+	import Icon from '$lib/components/Icon.svelte';
+
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();
 </script>
 
-<h1 class="text-2xl font-bold">Templates</h1>
+<a href="/services" class="back-link"><Icon name="chevron-left" /> Services</a>
 
-<a href="/services">← Back to services</a>
+<h1>Templates</h1>
+<p class="muted">A template is a program you can reuse: open one and pick a date.</p>
 
-<ul>
-	{#each data.templates as template}
+<ul class="list my-4">
+	{#each data.templates as template (template.id)}
 		<li>
 			<a href="/services/{template.id}">{template.title}</a>
 		</li>
 	{:else}
-		<li>
-			<p>No templates yet? Open service and click "Save as template".</p>
-		</li>
+		<li class="muted">No templates yet. Open a service and click "Save as template".</li>
 	{/each}
 </ul>

@@ -16,7 +16,7 @@ export const load = async ({ parent }) => {
 
 /** @satisfies {import('./$types').Actions} */
 export const actions = {
-	default: async ({ request, locals }) => {
+	default: async ({ request, locals, url }) => {
 		const formdata = await request.formData();
 		const values = readMemberFields(formdata);
 		const wantsInvite = formdata.get('invite') === 'on';
@@ -72,7 +72,7 @@ export const actions = {
 		}
 
 		if (wantsInvite && values.email) {
-			const { userId, error: inviteError } = await inviteMember(values.email);
+			const { userId, error: inviteError } = await inviteMember(values.email, url.origin);
 
 			if (inviteError || !userId) {
 				// The member exists; only the email failed. Say so on their page.

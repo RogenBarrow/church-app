@@ -143,7 +143,7 @@ export const actions = {
 	},
 
 	// Give a record-only member a login: send them an invitation email
-	invite: async ({ locals, params }) => {
+	invite: async ({ locals, params, url }) => {
 		// The invitation uses the secret key, which skips RLS: check the caller here
 		if (!(await requireMemberManager(locals.supabase))) {
 			return fail(403, { message: 'Solamente pastor i atministradó por invitá hende' });
@@ -165,7 +165,7 @@ export const actions = {
 			return fail(400, { message: 'Promé agregá un adrès di email (Editá)' });
 		}
 
-		const { userId, error: inviteError } = await inviteMember(member.email);
+		const { userId, error: inviteError } = await inviteMember(member.email, url.origin);
 
 		if (inviteError || !userId) {
 			return fail(400, { message: `No por a manda e invitashon: ${inviteError}` });

@@ -26,7 +26,7 @@ export const actions = {
 		redirect(303, '/');
 	},
 
-	signup: async ({ request, locals }) => {
+	signup: async ({ request, locals, url }) => {
 		const formdata = await request.formData();
 		const email = formdata.get('email');
 		const password = formdata.get('password');
@@ -38,7 +38,11 @@ export const actions = {
 			});
 		}
 
-		const { error } = await locals.supabase.auth.signUp({ email, password });
+		const { error } = await locals.supabase.auth.signUp({
+			email,
+			password,
+			options: { emailRedirectTo: `${url.origin}/auth/confirm` }
+		});
 		if (error) {
 			return fail(400, { email, message: error.message });
 		}

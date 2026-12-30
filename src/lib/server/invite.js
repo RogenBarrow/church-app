@@ -53,9 +53,10 @@ function adminClient() {
  * the account's id, which is returned here.
  *
  * @param {string} email
+ * @param {string} origin   where the app lives, for the link in the email
  * @returns {Promise<{ userId: string | null, error: string | null }>}
  */
-export async function inviteMember(email) {
+export async function inviteMember(email, origin) {
 	if (!env.SUPABASE_SECRET_KEY) {
 		return {
 			userId: null,
@@ -63,7 +64,9 @@ export async function inviteMember(email) {
 		};
 	}
 
-	const { data, error } = await adminClient().auth.admin.inviteUserByEmail(email);
+	const { data, error } = await adminClient().auth.admin.inviteUserByEmail(email, {
+		redirectTo: `${origin}/auth/confirm?next=/set-password`
+	});
 
 	if (error) {
 		return { userId: null, error: error.message };

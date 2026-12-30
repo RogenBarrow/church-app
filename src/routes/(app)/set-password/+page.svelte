@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 
 	/** @type {import('./$types').PageProps} */
-	let { form } = $props();
+	let { data, form } = $props();
 </script>
 
 <svelte:head><title>Skohe kontraseña · ARISE</title></svelte:head>
@@ -16,6 +16,12 @@
 {/if}
 
 <form method="POST" use:enhance class="card mt-7 flex max-w-md flex-col gap-4">
+	<!-- Whose password? Good to see when more people use the same computer; a
+	     password manager also reads the username from here -->
+	<label>
+		Kuenta
+		<input type="email" value={data.user?.email ?? ''} autocomplete="username" readonly />
+	</label>
 	<label>
 		Kontraseña
 		<!-- autocomplete="new-password": password managers offer to create and save one -->

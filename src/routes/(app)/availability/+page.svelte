@@ -1,6 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import Toast from '$lib/components/Toast.svelte';
 	import { formatDate } from '$lib/dates';
 
 	/** @type {import('./$types').PageProps} */
@@ -14,55 +15,48 @@
 
 	// The error of the add form, shown INSIDE the pop-up (so the pop-up can stay open)
 	let addError = $state('');
-	// Shown on the page after a blockout was added
-	let added = $state(false);
+	let toast = $state('');
 	// What is picked as start date: the end date can't be before it
 	let startsOn = $state('');
 
 	function openDialog() {
 		addError = '';
-		added = false;
+		toast = '';
 		// showModal (not show): dims the page behind it, keeps the Tab key inside
 		// the pop-up, and lets the Esc key close it
 		dialog.showModal();
 	}
 </script>
 
+<svelte:head><title>Mi disponibilidat · ARISE</title></svelte:head>
+
 <header class="page-header">
 	<div>
-		<h1>My availability</h1>
-		<p class="muted mt-1">
-			Add the dates you're <strong>not</strong> available. On all other dates you can be scheduled.
+		<p class="eyebrow">Ora mi no por</p>
+		<h1>Mi disponibilidat</h1>
+		<p class="lead mt-3">
+			Agregá e fechanan ku bo <strong>no</strong> por. Riba tur otro fecha nos por asigná bo.
 		</p>
 	</div>
 	<button type="button" class="btn" onclick={openDialog}>
-		<Icon name="plus" /> Add blockout
+		<Icon name="plus" /> Agregá fecha
 	</button>
 </header>
 
-{#if added}
-	<p class="notice bg-green-100 text-green-800" role="status">
-		<Icon name="check" /> Blockout date added.
-	</p>
-{/if}
+<Toast message={toast} />
 
 <!-- form = what the last action sent back. Only "delete" ends up here:
      the add form handles its own result (see its use:enhance below). -->
 {#if form?.message}
-	<p
-		class={['notice', form?.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800']}
-		role={form?.success ? 'status' : 'alert'}
-	>
-		{form.message}
-	</p>
+	<p class="notice notice-no" role="alert">{form.message}</p>
 {/if}
 
-<ul class="list my-4">
+<ul class="list">
 	{#each data.blocks as block (block.id)}
 		<li class="flex items-center justify-between gap-3">
 			<span>
-				<span class="font-medium">{formatDate(block.starts_on)} – {formatDate(block.ends_on)}</span>
-				{#if block.note}<span class="muted"> · {block.note}</span>{/if}
+				<span class="font-bold">{formatDate(block.starts_on)} – {formatDate(block.ends_on)}</span>
+				{#if block.note}<span class="muted block">{block.note}</span>{/if}
 			</span>
 
 			<form
@@ -70,18 +64,18 @@
 				action="?/delete"
 				use:enhance
 				onsubmit={(event) => {
-					if (!confirm('Remove this blockout date?')) event.preventDefault();
+					if (!confirm('Kita e fecha aki?')) event.preventDefault();
 				}}
 			>
 				<input type="hidden" name="block_id" value={block.id} />
 				<!-- Only an icon in the button, so the aria-label says what it does -->
-				<button class="btn-icon text-red-700" aria-label="Remove this blockout date">
+				<button class="btn-icon text-danger" aria-label="Kita e fecha aki">
 					<Icon name="x" />
 				</button>
 			</form>
 		</li>
 	{:else}
-		<li class="muted">No blockout dates. You're available every Sunday.</li>
+		<li class="muted">Bo no a bloke niun fecha. Bo ta disponibel tur siman.</li>
 	{/each}
 </ul>
 
@@ -89,7 +83,7 @@
 	The pop-up. It is in the page all the time, but a <dialog> is invisible
 	until showModal() is called.
 
-	Three ways out without saving: the Cancel button, the Esc key (the browser
+	Three ways out without saving: the Kanselá button, the Esc key (the browser
 	does that by itself), and a click on the dimmed page behind the pop-up.
 	That last one is the onclick below: the dimmed area belongs to the <dialog>
 	element itself, while a click on the card lands on something INSIDE it.
@@ -107,49 +101,49 @@
 	<form
 		method="POST"
 		action="?/add"
-		class="flex flex-col gap-3 p-5"
+		class="flex flex-col gap-4 p-6"
 		use:enhance={() => {
 			addError = '';
 			// This inner function runs when the server has answered
 			return async ({ result, update }) => {
 				if (result.type === 'failure') {
 					// Not saved: keep the pop-up open, with what was typed, and say why
-					addError = String(result.data?.message ?? 'Could not add the blockout date.');
+					addError = String(result.data?.message ?? 'No por a warda e fecha.');
 				} else {
 					// Saved: update() reloads the list and empties the form
 					await update();
 					startsOn = '';
-					added = result.type === 'success';
+					if (result.type === 'success') toast = 'E fecha ta wardá.';
 					dialog.close();
 				}
 			};
 		}}
 	>
-		<h2 id="add-blockout-title">Add a blockout</h2>
+		<h2 id="add-blockout-title">Mi no por</h2>
 
 		{#if addError}
-			<p class="notice my-0 bg-red-100 text-red-800" role="alert">{addError}</p>
+			<p class="notice notice-no my-0" role="alert">{addError}</p>
 		{/if}
 
 		<!-- The first field of a pop-up gets the cursor when it opens -->
 		<label>
-			Start date
+			For di
 			<input type="date" name="starts_on" bind:value={startsOn} required />
 		</label>
 		<label>
-			End date
+			Te ku
 			<!-- min: the date picker greys out the days before the start date -->
 			<input type="date" name="ends_on" min={startsOn || undefined} required />
-			<span class="muted font-normal">For one day, pick the same date twice.</span>
+			<span class="muted font-normal">Pa un solo dia, skohe e mesun fecha dos biaha.</span>
 		</label>
 		<label>
-			Note (optional)
-			<input type="text" name="note" placeholder="Family trip" />
+			Nota (opshonal)
+			<input type="text" name="note" placeholder="Biahe ku famia" />
 		</label>
 
-		<div class="mt-2 flex justify-end gap-2">
-			<button type="button" onclick={() => dialog.close()}>Cancel</button>
-			<button>Add blockout</button>
+		<div class="mt-1 flex justify-end gap-3">
+			<button type="button" onclick={() => dialog.close()}>Kanselá</button>
+			<button>Warda</button>
 		</div>
 	</form>
 </dialog>

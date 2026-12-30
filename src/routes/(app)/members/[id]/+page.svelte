@@ -1,15 +1,20 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import MemberFieldInputs from '$lib/components/MemberFieldInputs.svelte';
 	import { formatDate, formatDateTime, formatShortDate } from '$lib/dates';
+	import { depStyle } from '$lib/departments';
 	import {
 		assignmentStatusLabels,
 		assignmentStatusClasses,
+		noName,
+		roleLabel,
 		roleLabels,
 		rsvpLabels,
-		rsvpClasses
+		rsvpClasses,
+		serviceName
 	} from '$lib/labels';
 	import { memberFields } from '$lib/memberFields';
 	import { canManageMembers } from '$lib/roles';
@@ -35,49 +40,57 @@
 
 	let removeQuestion = $derived(
 		data.member.has_account
-			? `Remove ${data.member.full_name ?? 'this member'}?\n\nTheir login is deleted, so they can no longer log in. They are taken out of their teams, and their blockout dates and event answers are deleted. Their positions on services become open.\n\nThis cannot be undone.`
-			: 'Remove this member from the list? This cannot be undone.'
+			? `Kita ${data.member.full_name ?? 'e persona aki'}?\n\nSu login ta kitá i e no por drenta mas. E ta sali for di su departamentonan, i su fechanan i kontestanan ta kitá. Su puestonan riba e programanan ta bira habrí.\n\nBo no por trese esaki bèk.`
+			: 'Kita e persona aki for di e lista? Bo no por trese esaki bèk.'
 	);
 </script>
 
-<a href="/members" class="back-link"><Icon name="chevron-left" /> Members</a>
+<a href="/members" class="back-link"><Icon name="chevron-left" /> Hendenan</a>
 
-<h1>{data.member.full_name ?? '(no name yet)'}</h1>
+<svelte:head><title>{data.member.full_name ?? noName} · ARISE</title></svelte:head>
+
+<header class="flex items-center gap-4">
+	<Avatar name={data.member.full_name} class="size-16 text-xl" />
+	<div>
+		<p class="eyebrow mb-1.5!">{roleLabels[data.member.role]}</p>
+		<h1>{data.member.full_name ?? noName}</h1>
+	</div>
+</header>
 
 {#if page.url.searchParams.has('added')}
-	<p class="notice bg-green-100 text-green-800"><Icon name="check" /> Member added.</p>
+	<p class="notice notice-ok"><Icon name="check" /> E persona ta riba e lista.</p>
 {/if}
 {#if page.url.searchParams.has('invited')}
-	<p class="notice bg-green-100 text-green-800">
-		<Icon name="check" /> Invitation sent to {data.member.details.email}. They can log in once they
-		have chosen a password.
+	<p class="notice notice-ok">
+		<Icon name="check" /> E invitashon ta mandá na {data.member.details.email}. E persona por drenta
+		ora e skohe un kontraseña.
 	</p>
 {/if}
 {#if page.url.searchParams.has('invite_failed')}
-	<p class="notice bg-accent-100 text-accent-800">
-		The member was added, but the invitation could not be sent. You can try again below.
+	<p class="notice notice-wait">
+		E persona ta riba e lista, pero no por a manda e invitashon. Purba di nobo aki bou.
 	</p>
 {/if}
 
 {#if form?.message}
-	<p class="notice bg-red-100 text-red-800" role="alert">{form.message}</p>
+	<p class="notice notice-no" role="alert">{form.message}</p>
 {/if}
 {#if form?.success}
-	<p class="notice bg-green-100 text-green-800" role="status">
+	<p class="notice notice-ok" role="status">
 		<Icon name="check" />
-		{form.saved === 'role' ? 'Role saved.' : 'Details saved.'}
+		{form.saved === 'role' ? 'E ròl ta wardá.' : 'E datonan ta wardá.'}
 	</p>
 {/if}
 
 <!-- Wide screen: details on the left (2/3), everything about this member's
      activity on the right (1/3). Phone: one column. -->
-<div class="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+<div class="mt-8 grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
 	<div class="flex flex-col gap-4 lg:col-span-2">
 		{#if editing}
 			<form
 				method="POST"
 				action="?/updateDetails"
-				class="card form-grid"
+				class="card grid grid-cols-1 gap-4 md:grid-cols-2"
 				use:enhance={() => {
 					return async ({ result, update }) => {
 						await update({ reset: false });
@@ -85,27 +98,27 @@
 					};
 				}}
 			>
-				<h2>Edit details</h2>
+				<h2 class="md:col-span-2">Editá datonan</h2>
 				<MemberFieldInputs values={data.member.details} withEmail={!data.member.has_account} />
-				<div class="mt-1 flex gap-2">
-					<button>Save</button>
-					<button type="button" onclick={() => (editing = false)}>Cancel</button>
+				<div class="mt-1 flex gap-3 md:col-span-2">
+					<button>Warda</button>
+					<button type="button" onclick={() => (editing = false)}>Kanselá</button>
 				</div>
 			</form>
 		{:else}
 			<section class="card">
 				<div class="flex items-center justify-between gap-2">
-					<h2>Details</h2>
+					<h2>Datonan</h2>
 					{#if canManage}
-						<button type="button" onclick={() => (editing = true)}>Edit details</button>
+						<button type="button" onclick={() => (editing = true)}>Editá</button>
 					{/if}
 				</div>
 
 				<!-- Phone: label above value. From sm (640px): label left, value right. -->
-				<dl class="mt-2 divide-y divide-slate-200 text-sm">
+				<dl class="mt-3 divide-y divide-line text-[0.95rem]">
 					{#each memberFields as field (field.name)}
 						<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
-							<dt class="font-medium text-slate-600">{field.label}</dt>
+							<dt class="font-bold text-muted">{field.label}</dt>
 							<dd class="whitespace-pre-line">
 								{(field.type === 'date'
 									? formatShortDate(data.member.details[field.name])
@@ -114,15 +127,15 @@
 						</div>
 					{/each}
 					<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
-						<dt class="font-medium text-slate-600">Login</dt>
-						<dd>{data.member.has_account ? 'Has an account' : 'No account (record only)'}</dd>
+						<dt class="font-bold text-muted">Login</dt>
+						<dd>{data.member.has_account ? 'Tin login' : 'Sin login'}</dd>
 					</div>
 					<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
-						<dt class="font-medium text-slate-600">App role</dt>
+						<dt class="font-bold text-muted">Ròl den app</dt>
 						<dd>{roleLabels[data.member.role]}</dd>
 					</div>
 					<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
-						<dt class="font-medium text-slate-600">Joined</dt>
+						<dt class="font-bold text-muted">Riba e lista for di</dt>
 						<dd>{formatDateTime(data.member.created_at)}</dd>
 					</div>
 				</dl>
@@ -131,20 +144,21 @@
 
 		{#if canManage && !data.member.has_account}
 			<section class="card">
-				<h2>Login account</h2>
+				<h2>Login</h2>
 				<p class="muted mt-1 max-w-prose">
-					This member can be put in teams and on service programs, but can't log in. An invitation
-					email lets them choose a password; their details, teams and positions stay with them.
+					E persona aki por ta den departamento i riba programa, pero no por drenta den e app. Ku un
+					invitashon pa email e por skohe un kontraseña; su datonan i puestonan ta keda.
 				</p>
 				{#if !data.canInvite}
-					<p class="mt-2 text-sm text-accent-800">
-						Invitations are not set up on this server yet (SUPABASE_SECRET_KEY is missing in .env).
+					<p class="mt-2 text-sm text-warn">
+						Invitashon no ta konfigurá riba e server aki ainda (SUPABASE_SECRET_KEY ta falta den
+						.env).
 					</p>
 				{:else if !data.member.details.email}
-					<p class="mt-2 text-sm">Add an email address first (Edit details).</p>
+					<p class="mt-2 text-sm">Promé agregá un adrès di email (Editá).</p>
 				{:else}
 					<form method="POST" action="?/invite" use:enhance class="mt-3">
-						<button>Send invitation to {data.member.details.email}</button>
+						<button>Manda invitashon na {data.member.details.email}</button>
 					</form>
 				{/if}
 			</section>
@@ -158,68 +172,68 @@
 				class="card flex flex-wrap items-end gap-3"
 			>
 				<label>
-					Change role
+					Kambia ròl
 					<select name="role">
 						{#each Object.entries(roleLabels) as [value, label] (value)}
 							<option {value} selected={data.member.role === value}>{label}</option>
 						{/each}
 					</select>
 				</label>
-				<button class="btn-secondary">Save role</button>
+				<button class="btn-secondary">Warda ròl</button>
 			</form>
 		{/if}
 	</div>
 
 	<div class="flex flex-col gap-4">
 		<section class="card">
-			<h2>Teams</h2>
-			<ul class="mt-1 divide-y divide-slate-200 text-sm">
+			<h2>Departamentonan</h2>
+			<ul class="mt-2 divide-y divide-line text-[0.95rem]">
 				{#each data.teams as team (team.id)}
 					<li class="flex flex-wrap items-center justify-between gap-2 py-2">
 						<a href="/teams/{team.id}">{team.name}</a>
 						{#if team.is_leader}
-							<span class="badge bg-brand-100 text-brand-800"><Icon name="star" /> Leader</span>
+							<span class="pill pill-ok"><Icon name="star" /> Lider</span>
 						{/if}
 					</li>
 				{:else}
-					<li class="muted py-2">Not in a team.</li>
+					<li class="muted py-2">No ta den un departamento.</li>
 				{/each}
 			</ul>
 		</section>
 
 		<section class="card">
-			<h2>Upcoming assignments</h2>
-			<ul class="mt-1 divide-y divide-slate-200 text-sm">
+			<h2>Ora e ta sirbi</h2>
+			<ul class="mt-2 divide-y divide-line text-[0.95rem]">
 				{#each data.assignments as assignment (assignment.id)}
 					<li class="py-2">
 						<a href="/services/{assignment.service.id}">
 							{formatDate(assignment.service.service_date)} ·
-							{assignment.service.theme ?? assignment.service.title}
+							{serviceName(assignment.service)}
 						</a>
 						<p class="mt-1 flex flex-wrap items-center gap-2">
-							{assignment.role_name}
-							<span class={['badge', assignmentStatusClasses[assignment.status]]}>
+							{roleLabel(assignment.role_name)}
+							<span class={['pill', assignmentStatusClasses[assignment.status]]}>
 								{assignmentStatusLabels[assignment.status]}
 							</span>
 						</p>
 					</li>
 				{:else}
-					<li class="muted py-2">No upcoming assignments.</li>
+					<li class="muted py-2">No tin puesto plania.</li>
 				{/each}
 			</ul>
 		</section>
 
 		{#if seesAvailability}
 			<section class="card">
-				<h2>Blockout dates</h2>
-				<ul class="mt-1 divide-y divide-slate-200 text-sm">
+				<h2>Fecha ku no por</h2>
+				<ul class="mt-2 divide-y divide-line text-[0.95rem]">
 					{#each data.blocks as block (block.id)}
 						<li class="py-2">
 							{formatDate(block.starts_on)} – {formatDate(block.ends_on)}
 							{#if block.note}<span class="muted"> · {block.note}</span>{/if}
 						</li>
 					{:else}
-						<li class="muted py-2">No upcoming blockout dates.</li>
+						<li class="muted py-2">No a bloke niun fecha.</li>
 					{/each}
 				</ul>
 			</section>
@@ -227,21 +241,21 @@
 
 		{#if isPastor}
 			<section class="card">
-				<h2>Event answers</h2>
-				<ul class="mt-1 divide-y divide-slate-200 text-sm">
+				<h2>Eventonan</h2>
+				<ul class="mt-2 divide-y divide-line text-[0.95rem]">
 					{#each data.rsvps as rsvp (rsvp.event.id)}
 						<li class="py-2">
 							<a href="/events/{rsvp.event.id}">{rsvp.event.title}</a>
 							<p class="mt-1 flex flex-wrap items-center gap-2">
 								<span class="muted">{formatDateTime(rsvp.event.starts_at)}</span>
-								<span class={['badge', rsvpClasses[rsvp.status]]}>
+								<span class={['pill', rsvpClasses[rsvp.status]]}>
 									{rsvpLabels[rsvp.status]}
 									{#if rsvp.guests > 0}(+{rsvp.guests}){/if}
 								</span>
 							</p>
 						</li>
 					{:else}
-						<li class="muted py-2">No answers for upcoming events.</li>
+						<li class="muted py-2">No a kontestá riba un evento ainda.</li>
 					{/each}
 				</ul>
 			</section>
@@ -252,7 +266,7 @@
 {#if canManage}
 	<!-- Removing sits apart, at the very bottom: it must not be hit by accident.
 	     When it isn't possible, say why instead of silently hiding the button. -->
-	<section class="mt-10 border-t border-slate-200 pt-4">
+	<section class="mt-16 border-t border-line pt-6">
 		{#if canRemove}
 			<form
 				method="POST"
@@ -262,21 +276,22 @@
 					if (!confirm(removeQuestion)) event.preventDefault();
 				}}
 			>
-				<button class="btn-danger">Remove member</button>
+				<button class="btn-danger">Kita persona</button>
 			</form>
 			{#if data.member.has_account}
 				<p class="muted mt-2 max-w-prose">
-					This also deletes their login. To only take someone out of a team, use the team's page.
+					Esaki ta kita e login tambe. Pa kita un persona solamente for di un departamento, usa e
+					página di e departamento.
 				</p>
 			{/if}
 		{:else if isSelf}
-			<p class="muted">You can't remove yourself. Another pastor or administrator can.</p>
+			<p class="muted">Bo no por kita bo mes. Un otro pastor òf atministradó por.</p>
 		{:else if outranksMe}
-			<p class="muted">Only a pastor can remove a pastor or an administrator.</p>
+			<p class="muted">Solamente un pastor por kita un pastor òf un atministradó.</p>
 		{:else}
 			<p class="muted max-w-prose">
-				This member has a login, and removing a login is not set up on this server yet
-				(SUPABASE_SECRET_KEY is missing in .env).
+				E persona aki tin un login, i kita login no ta konfigurá riba e server aki ainda
+				(SUPABASE_SECRET_KEY ta falta den .env).
 			</p>
 		{/if}
 	</section>

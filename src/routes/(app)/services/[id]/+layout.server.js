@@ -20,12 +20,17 @@ export const load = async ({ params, locals }) => {
 			.order('position', { referencedTable: 'service_sections' })
 			.order('position', { referencedTable: 'service_sections.service_items' })
 			.maybeSingle(),
-		// Team names, to group the positions per team (page and print view)
-		locals.supabase.from('teams').select('id, name').order('name')
+		// Teams, to group the positions (page and print view), and their roles:
+		// the suggestions when you add a position
+		locals.supabase
+			.from('teams')
+			.select('id, name, team_roles ( name )')
+			.order('name')
+			.order('position', { referencedTable: 'team_roles' })
 	]);
 
 	if (queryError || !service) {
-		error(404, 'Service not found');
+		error(404, 'No a haña e programa');
 	}
 
 	return { service, teams: teams ?? [] };

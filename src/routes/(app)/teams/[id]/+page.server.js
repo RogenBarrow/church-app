@@ -7,7 +7,7 @@ export const load = async ({ locals, params, parent }) => {
 	const isPastor = profile?.role === 'pastor';
 
 	if (!isPastor && !ledTeamIds.includes(params.id)) {
-		error(403, { message: 'Only pastors and the leaders of this team can open it' });
+		error(403, { message: 'Solamente pastor i e lidernan di e departamento aki por habri esaki' });
 	}
 
 	// The team with its members. team_members sits between teams and profiles
@@ -17,14 +17,16 @@ export const load = async ({ locals, params, parent }) => {
 		.select(
 			`
 			id, name, description,
-			team_members ( profile_id, is_leader, profiles ( full_name, phone ) )
+			team_members ( profile_id, is_leader, profiles ( full_name, phone ) ),
+			team_roles ( id, name )
 		`
 		)
 		.eq('id', params.id)
+		.order('position', { referencedTable: 'team_roles' })
 		.maybeSingle();
 
 	if (teamError || !team) {
-		error(404, { message: 'Team not found' });
+		error(404, { message: 'No a haña e departamento' });
 	}
 
 	const members = team.team_members
@@ -71,12 +73,25 @@ export const load = async ({ locals, params, parent }) => {
 	return {
 		team: { id: team.id, name: team.name, description: team.description },
 		members,
+		roles: /** @type {{ id: string, name: string }[]} */ (team.team_roles),
 		services: servicesResult.data ?? [],
 		blocks: blocksResult.data ?? [],
 		// People who aren't in the team yet
 		candidates: (profilesResult.data ?? []).filter((p) => !memberIds.includes(p.id))
 	};
 };
+
+const onlyLeaders = 'Solamente pastor i lider di e departamento por kambia e puestonan';
+
+/**
+ * What to say when a role can't be saved.
+ * @param {{ code: string, message: string }} dbError
+ */
+function roleMessage({ code, message }) {
+	if (code === '23505') return 'E puesto aki ta riba e lista kaba'; // the name exists
+	if (code === '42501') return onlyLeaders; // refused by RLS
+	return message;
+}
 
 /** @satisfies {import('./$types').Actions} */
 export const actions = {
@@ -89,7 +104,7 @@ export const actions = {
 		);
 
 		if (profileIds.length === 0) {
-			return fail(400, { message: 'Pick at least one member to add' });
+			return fail(400, { message: 'Skohe por lo ménos un persona' });
 		}
 
 		// insert() with a list adds all the rows in one go: either they all
@@ -102,7 +117,7 @@ export const actions = {
 			return fail(400, {
 				message:
 					insertError.code === '23505'
-						? 'One of these people is already in the team'
+						? 'Un di e personanan aki ta den e departamento kaba'
 						: insertError.message
 			});
 		}
@@ -116,7 +131,7 @@ export const actions = {
 		const profile_id = formdata.get('profile_id');
 
 		if (typeof profile_id !== 'string' || !profile_id) {
-			return fail(400, { message: 'Member ID is missing' });
+			return fail(400, { message: 'Skohe un persona' });
 		}
 
 		// Composite key: a membership is identified by BOTH columns
@@ -132,7 +147,7 @@ export const actions = {
 		}
 
 		if (deleted.length === 0) {
-			return fail(403, { message: 'Only pastors can remove team members' });
+			return fail(403, { message: 'Solamente un pastor por kita un miembro' });
 		}
 
 		return { success: true };
@@ -144,7 +159,7 @@ export const actions = {
 		const is_leader = formdata.get('is_leader') === 'true';
 
 		if (typeof profile_id !== 'string' || !profile_id) {
-			return fail(400, { message: 'Member ID is missing' });
+			return fail(400, { message: 'Skohe un persona' });
 		}
 
 		const { data: updated, error: updateError } = await locals.supabase
@@ -159,9 +174,81 @@ export const actions = {
 		}
 
 		if (updated.length === 0) {
-			return fail(403, { message: 'Only pastors can change team leaders' });
+			return fail(403, { message: 'Solamente un pastor por kambia e lider' });
 		}
 
+		return { success: true };
+	},
+
+	// ── The roles of the department (pastor, or a leader of this department) ──
+	addRole: async ({ request, locals, params }) => {
+		const name = (await request.formData()).get('name');
+
+		if (typeof name !== 'string' || !name.trim()) {
+			return fail(400, { message: 'Duna e puesto un nòmber' });
+		}
+
+		// At the end of the list
+		const { data: last } = await locals.supabase
+			.from('team_roles')
+			.select('position')
+			.eq('team_id', params.id)
+			.order('position', { ascending: false })
+			.limit(1)
+			.maybeSingle();
+
+		const { error: insertError } = await locals.supabase
+			.from('team_roles')
+			.insert({ team_id: params.id, name: name.trim(), position: (last?.position ?? 0) + 1 });
+
+		if (insertError) {
+			return fail(400, { message: roleMessage(insertError) });
+		}
+		return { success: true };
+	},
+
+	renameRole: async ({ request, locals, params }) => {
+		const formdata = await request.formData();
+		const role_id = formdata.get('role_id');
+		const name = formdata.get('name');
+
+		if (typeof role_id !== 'string' || typeof name !== 'string' || !name.trim()) {
+			return fail(400, { message: 'Duna e puesto un nòmber' });
+		}
+
+		const { data: updated, error: updateError } = await locals.supabase
+			.from('team_roles')
+			.update({ name: name.trim() })
+			.eq('id', role_id)
+			.eq('team_id', params.id)
+			.select('id');
+
+		if (updateError) {
+			return fail(400, { message: roleMessage(updateError) });
+		}
+		// RLS filtered the row away: no error, but nothing was updated
+		if (updated.length === 0) {
+			return fail(403, { message: onlyLeaders });
+		}
+		return { success: true };
+	},
+
+	deleteRole: async ({ request, locals, params }) => {
+		const role_id = (await request.formData()).get('role_id');
+
+		const { data: deleted, error: deleteError } = await locals.supabase
+			.from('team_roles')
+			.delete()
+			.eq('id', String(role_id))
+			.eq('team_id', params.id)
+			.select('id');
+
+		if (deleteError) {
+			return fail(400, { message: roleMessage(deleteError) });
+		}
+		if (deleted.length === 0) {
+			return fail(403, { message: onlyLeaders });
+		}
 		return { success: true };
 	},
 
@@ -171,7 +258,7 @@ export const actions = {
 		const description = formdata.get('description');
 
 		if (typeof name !== 'string' || !name.trim()) {
-			return fail(400, { message: 'Give the team a name' });
+			return fail(400, { message: 'Duna e departamento un nòmber' });
 		}
 
 		const { data: updated, error: updateError } = await locals.supabase
@@ -184,13 +271,13 @@ export const actions = {
 			return fail(400, {
 				message:
 					updateError.code === '23505'
-						? 'There is already a team with that name'
+						? 'Tin un departamento ku e nòmber aki kaba'
 						: updateError.message
 			});
 		}
 
 		if (updated.length === 0) {
-			return fail(403, { message: 'Only pastors can edit a team' });
+			return fail(403, { message: 'Solamente un pastor por editá un departamento' });
 		}
 
 		return { success: true };
@@ -208,7 +295,7 @@ export const actions = {
 		}
 
 		if (deleted.length === 0) {
-			return fail(403, { message: 'Only pastors can delete a team' });
+			return fail(403, { message: 'Solamente un pastor por kita un departamento' });
 		}
 
 		redirect(303, '/teams?deleted=1');

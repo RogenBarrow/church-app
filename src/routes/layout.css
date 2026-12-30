@@ -2,142 +2,234 @@
 @plugin '@tailwindcss/forms';
 
 /* ──────────────────────────────────────────────────────────────
-   The ARISE look, in one file.
+   The ARISE look ("Arise DNA"), in one file. It follows the design
+   handover of 20 December 2026.
 
-   1. @theme        the colours and the font (as Tailwind utilities: bg-brand-600, …)
-   2. @layer base   how plain HTML looks (h1, a, input, label, table)
-   3. @layer components   buttons and a few named classes (.card, .badge, .list, …)
+   1. :root         the design tokens (light), and the same tokens for dark mode
+   2. @theme        the tokens as Tailwind utilities: bg-surface, text-muted, …
+   3. @layer base   how plain HTML looks (h1, a, input, label, table)
+   4. @layer components   buttons and the named classes (.card, .pill, .list, …)
 
-   Because plain elements are styled here, a page that just writes
-   <button>Save</button>, <input> or <table> already looks right.
-   A Tailwind utility on an element always wins over these layers
-   (and the components layer always wins over the base layer).
+   Pages never write a colour like #002E53. They use a token, and a token
+   has a light and a dark value, so dark mode works by itself.
 
-   Colours come from the ARISE brand guideline (orange, white, blue, navy):
-     brand-900  navy #002E53: the logo, titles, the main (filled) buttons
-     brand-500  blue #0F92DC: focus on a field, highlights, the login background
-     brand-…    the other steps: links (700), table headers and hover (50/100)
-     accent     orange #FF6F0D: things that need attention (waiting, draft),
-                the line under the current menu link, the focus ring
-     slate      Tailwind's blue-grey: borders, backgrounds, quiet text
-
-   Why not white text on the bright blue or the orange? Too little contrast
-   to read comfortably (3.4:1 and 2.8:1; the rule for text is 4.5:1). So
-   filled buttons are navy, and blue/orange are used for areas and accents.
-     green / red   only for "went well" and "went wrong / dangerous"
+   Which colour for what:
+     orange      the ONE main button of a screen, the active tab, the focus ring
+     accent-ink  orange TEXT (the bright orange is too light to read on white)
+     brand-ink   headings and the logo (navy; almost white in dark mode)
+     ok          confirmed / it worked (blue, not green: status stays in the brand)
+     warn        waiting / needs attention (orange)
+     danger      errors, declined, deleting (red)
 
    Named classes you can use on a page:
-     .btn .btn-secondary .btn-danger .btn-icon   buttons (also on an <a>)
-     .card          white box
-     .panel         dashed box for an "add something" form
-     .list          a <ul> as a white box with a line between the rows
-     .table-wrap    white box around a <table>; scrolls sideways when too wide
-     .table-stack   on a <table>: on a phone every row becomes a small card
-     .form-grid     a form with its fields in 1, 2 or 3 columns (by screen width)
-     .dialog        on a <dialog>: a pop-up card over the dimmed page
-     .file-input    on an <input type="file">
-     .badge         small pill for a status (colours come from $lib/labels)
-     .notice        message bar (add bg-green-100 text-green-800, …)
-     .page-header   title on the left, actions on the right
-     .back-link     "‹ Services" above a page title
-     .muted         small grey helper text
+     .btn .btn-secondary .btn-quiet .btn-danger   buttons (also on an <a>)
+     .btn-sm .btn-icon        smaller ones, for inside a table or a card
+     .eyebrow                 small orange label above a title
+     .lead .muted             intro under a title / small quiet text
+     .card                    white box    (data-dep: department colour on the left)
+     .panel                   dashed box for an "add something" form
+     .list                    a <ul> as a white box with a line between the rows
+     .table-wrap              white box around a <table>; scrolls sideways when too wide
+     .table-stack             on a <table>: on a small screen every row becomes a card
+     .form-grid               a form with its fields in 1, 2 or 3 columns
+     .dialog (.dialog-wide)   on a <dialog>: a pop-up card over the dimmed page
+     .tabs .chip .switch      tabs, filter chips, toggle switch (on a checkbox)
+     .pill                    status label (+ .pill-ok .pill-wait .pill-no .pill-quiet)
+     .dep-tag .dep-dot        department label / dot (needs --dep, see $lib/departments)
+     .notice                  message bar (+ .notice-ok .notice-wait .notice-no)
+     .page-header .back-link  top of a page
+     .file-input              on an <input type="file">
    ────────────────────────────────────────────────────────────── */
 
-@theme {
-	/* The brand font is Avenir. It is a paid font that Apple devices have
-	   built in (as "Avenir Next" and "Avenir"), so Macs and iPhones show the
-	   real thing. Everything else gets Nunito Sans, the closest free
-	   look-alike, loaded in src/app.html. */
+:root {
+	--orange: #ff6f0d;
+	--coral: #e55a00;
+	--blue: #0f92dc;
+	--navy: #002e53;
+	--yellow: #ffc233;
+
+	--bg: #f6f5f2;
+	--surface: #ffffff;
+	--surface-2: #f0efeb;
+	--ink: #0b2238;
+	--muted: #5b6878;
+	--line: #e3e1db;
+	--brand-ink: #002e53;
+	--accent-ink: #c24e00;
+	--ok: #0b6fa8;
+	--warn: #c24e00;
+	--danger: #e23b3b;
+
+	--shadow: 0 1px 2px rgb(0 46 83 / 0.05), 0 12px 32px -12px rgb(0 46 83 / 0.18);
+	--paper: url('../lib/assets/paper.svg');
+
+	/* Departments: the colour, and the tint behind its label */
+	--dep-kids: #ffc233;
+	--dep-worship: #ff6f0d;
+	--dep-ushers: #002e53;
+	--dep-media: #0f92dc;
+	--dep-youth: #7a4dd8;
+	--dep-prayer: #0b6fa8;
+	--dep-welcome: #e55a00;
+	--dep-none: #7f8fa0;
+	--dep-kids-bg: #fff3ea;
+	--dep-worship-bg: #ffe9da;
+	--dep-ushers-bg: #e3eaf2;
+	--dep-media-bg: #e2f2fb;
+	--dep-youth-bg: #eee8fb;
+	--dep-prayer-bg: #e1eef6;
+	--dep-welcome-bg: #fde6d9;
+	--dep-none-bg: #f0efeb;
+
+	/* How wide the content may get. The handover says 1180px, but the app
+	   uses the full width of the screen. To follow the handover: 1180px. */
+	--page-max: none;
+
+	color-scheme: light;
+}
+
+/* `screen`: paper is always light, also when the computer is in dark mode */
+@media screen and (prefers-color-scheme: dark) {
+	:root {
+		--bg: #051a2e;
+		--surface: #0a2440;
+		--surface-2: #103154;
+		--ink: #eaf2fa;
+		--muted: #9cb3ca;
+		--line: #1c3d5e;
+		--brand-ink: #eaf2fa;
+		--accent-ink: #ff9447;
+		--ok: #4db4f0;
+		--warn: #ff9447;
+
+		--shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -12px rgb(0 0 0 / 0.5);
+		--paper: none;
+
+		/* Navy and the deep blue would disappear on a navy background */
+		--dep-ushers: #8fb3d6;
+		--dep-prayer: #4db4f0;
+		--dep-youth: #a586ec;
+		--dep-kids-bg: #3a3526;
+		--dep-worship-bg: #3d2a26;
+		--dep-ushers-bg: #1d3b5a;
+		--dep-media-bg: #0b3a5f;
+		--dep-youth-bg: #29305f;
+		--dep-prayer-bg: #14385a;
+		--dep-welcome-bg: #3a2725;
+		--dep-none-bg: #103154;
+
+		color-scheme: dark;
+	}
+}
+
+/* `inline`: bg-surface becomes background: var(--surface), so it follows
+   the token when that changes to its dark value */
+@theme inline {
+	/* Avenir is a paid font that Apple devices have built in. Everything
+	   else gets Nunito Sans, loaded in src/app.html. */
 	--font-sans:
-		'Avenir Next', Avenir, 'Nunito Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-		sans-serif;
+		'Avenir Next', Avenir, 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-kids: Nunito, 'Avenir Next', 'Nunito Sans', system-ui, sans-serif;
 
-	/* The two blues of the brand guideline:
-	     500 = #0F92DC, the bright blue    900 = #002E53, the navy of the logo
-	   The other steps are tints and shades in between. */
-	--color-brand-50: #eef8fe;
-	--color-brand-100: #d9effc;
-	--color-brand-200: #b5e0f9;
-	--color-brand-300: #7fc9f3;
-	--color-brand-400: #41adea;
-	--color-brand-500: #0f92dc;
-	--color-brand-600: #0b79bb;
-	--color-brand-700: #0a6096;
-	--color-brand-800: #064472;
-	--color-brand-900: #002e53;
-	--color-brand-950: #001f3a;
+	/* md is where forms and tables go from one column to more */
+	--breakpoint-md: 53.75rem;
 
-	/* 500 = #FF6F0D, the orange of the brand guideline */
-	--color-accent-50: #fff4eb;
-	--color-accent-100: #ffe5cf;
-	--color-accent-200: #ffc99e;
-	--color-accent-300: #ffa564;
-	--color-accent-400: #ff8834;
-	--color-accent-500: #ff6f0d;
-	--color-accent-600: #e25a00;
-	--color-accent-700: #b54700;
-	--color-accent-800: #8a3600;
+	--color-orange: var(--orange);
+	--color-coral: var(--coral);
+	--color-blue: var(--blue);
+	--color-navy: var(--navy);
+	--color-yellow: var(--yellow);
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-ink: var(--ink);
+	--color-muted: var(--muted);
+	--color-line: var(--line);
+	--color-brand-ink: var(--brand-ink);
+	--color-accent-ink: var(--accent-ink);
+	--color-ok: var(--ok);
+	--color-warn: var(--warn);
+	--color-danger: var(--danger);
+	--color-dep: var(--dep);
+
+	--radius-sm: 8px;
+	--radius-md: 10px;
+	--radius-lg: 14px;
+	--radius-xl: 20px;
+	--radius-2xl: 22px;
 }
 
 @layer base {
+	html {
+		scroll-padding-top: 6rem; /* a #link must not end up under the sticky header */
+	}
+
 	body {
-		background-color: var(--color-slate-100);
-		color: var(--color-slate-900);
-		line-height: 1.5;
+		background-color: var(--bg);
+		background-image: var(--paper);
+		color: var(--ink);
+		font-size: 1rem;
+		line-height: 1.6;
 		-webkit-font-smoothing: antialiased;
 	}
 
 	/* ── Text ── */
-	h1 {
-		font-size: var(--text-2xl);
-		line-height: 1.25;
-		font-weight: 800;
-		letter-spacing: -0.01em;
-		color: var(--color-brand-900);
+	h1,
+	h2,
+	h3 {
+		color: var(--brand-ink);
+		text-transform: uppercase;
 		/* a title that needs two lines gets two lines of about the same length */
 		text-wrap: balance;
+		overflow-wrap: anywhere;
+	}
+
+	h1 {
+		font-size: clamp(2rem, 5vw, 3.2rem);
+		font-weight: 900;
+		line-height: 1.02;
+		letter-spacing: -0.01em;
 	}
 
 	h2 {
-		font-size: var(--text-lg);
-		font-weight: 700;
-		color: var(--color-brand-900);
+		font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+		font-weight: 900;
+		line-height: 1.05;
+		letter-spacing: -0.02em;
 	}
 
-	h3 {
-		font-weight: 600;
-		color: var(--color-brand-900);
+	/* A title INSIDE a card or pop-up is smaller */
+	h3,
+	:is(.card, .dialog) h2 {
+		font-size: 1.2rem;
+		font-weight: 800;
+		line-height: 1.2;
+		letter-spacing: 0;
 	}
 
-	/* Links in the page are blue AND underlined: colour alone is not
-	   enough for someone who doesn't see colours well */
+	/* Links are blue AND underlined: colour alone is not enough for someone
+	   who doesn't see colours well */
 	main a {
-		color: var(--color-brand-700);
-		font-weight: 500;
+		color: var(--ok);
+		font-weight: 600;
 		text-decoration: underline;
 		text-decoration-thickness: 1px;
-		text-decoration-color: var(--color-brand-300);
+		text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
 		text-underline-offset: 3px;
-		transition:
-			color 150ms,
-			text-decoration-color 150ms;
 	}
 
 	main a:hover {
-		color: var(--color-brand-900);
 		text-decoration-color: currentColor;
 	}
 
 	/* ── Keyboard focus ── the same orange ring on everything you can Tab to */
-	a:focus-visible,
-	button:focus-visible,
-	summary:focus-visible {
-		outline: 2px solid var(--color-accent-600);
+	:focus-visible {
+		outline: 3px solid var(--orange);
 		outline-offset: 2px;
-		border-radius: var(--radius-sm);
 	}
 
-	button {
+	button,
+	summary {
 		cursor: pointer;
 		/* no 300ms wait for a possible double-tap on phones */
 		touch-action: manipulation;
@@ -148,67 +240,70 @@
 		opacity: 0.5;
 	}
 
-	/* ── Form fields ── (the forms plugin gives the starting point) */
-	/* :is(…) makes the whole list as "strong" as its strongest part. Without
-	   it, the plugin's own rule for select and textarea (which comes later in
-	   the CSS) would win, and those two would look different from an input. */
+	/* ── Form fields ── (the forms plugin gives the starting point)
+	   :is(…) makes the whole list as "strong" as its strongest part, so it
+	   wins from the plugin's own rules for select and textarea. */
 	:is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
-		min-height: 2.5rem;
+		min-height: 46px;
 		max-width: 100%;
 		border-radius: var(--radius-md);
-		border-color: var(--color-slate-300);
-		background-color: white;
-		/* 16px on phones: with smaller text iOS zooms in when you tap a field */
-		font-size: var(--text-base);
-		color: var(--color-slate-900);
+		border: 1.5px solid var(--line);
+		background-color: var(--bg);
+		padding: 0.5rem 0.875rem;
+		/* 16px: with smaller text an iPhone zooms in when you tap a field */
+		font-size: 1rem;
+		font-weight: 400; /* not the bold of the label around it */
+		color: var(--ink);
 		transition:
 			border-color 150ms,
 			box-shadow 150ms;
-
-		@media (min-width: 40rem) {
-			font-size: var(--text-sm);
-		}
 	}
 
-	input:not([type='checkbox'], [type='radio']):hover:not(:disabled, :focus),
-	select:hover:not(:disabled, :focus),
-	textarea:hover:not(:disabled, :focus) {
-		border-color: var(--color-slate-400);
+	select {
+		padding-right: 2.5rem !important;
 	}
 
 	:is(input:not([type='checkbox'], [type='radio']), select, textarea):focus {
-		border-color: var(--color-brand-500);
-		--tw-ring-color: var(--color-brand-500);
+		outline: none;
+		border-color: var(--orange);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 30%, transparent);
+	}
+
+	/* :user-invalid = wrong, and the user has already been in the field */
+	:is(input, select, textarea):user-invalid {
+		border-color: var(--danger);
 	}
 
 	input:disabled {
-		background-color: var(--color-slate-100);
-		color: var(--color-slate-600);
+		background-color: var(--surface-2);
+		color: var(--muted);
 	}
 
 	/* (`body …` only to outrank the forms plugin's own placeholder colour) */
 	body input::placeholder,
 	body textarea::placeholder {
-		color: var(--color-slate-500);
+		color: var(--muted);
 		opacity: 1;
 	}
 
 	input[type='checkbox'],
 	input[type='radio'] {
-		height: 1.125rem;
-		width: 1.125rem;
-		border-color: var(--color-slate-400);
-		color: var(--color-brand-600);
+		height: 1.25rem;
+		width: 1.25rem;
+		flex-shrink: 0;
+		border: 1.5px solid var(--muted);
+		background-color: var(--bg);
+		color: var(--orange); /* the fill when it is ticked */
 	}
 
 	input[type='checkbox'] {
-		border-radius: var(--radius-sm);
+		border-radius: 5px;
 	}
 
 	label {
-		font-size: var(--text-sm);
-		font-weight: 500;
-		color: var(--color-slate-700);
+		font-size: 0.82rem;
+		font-weight: 700;
+		color: var(--ink);
 	}
 
 	/* <label>Name <input /></label> → the text sits above the field.
@@ -216,12 +311,12 @@
 	label:has(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
 		display: flex;
 		flex-direction: column;
-		gap: 0.25rem;
+		gap: 0.375rem;
 	}
 
-	/* On a phone every field is as wide as the screen: easier to tap and
-	   to type in. (A width utility such as w-24 still wins.) */
-	@media (width < 40rem) {
+	/* On a small screen every field is as wide as the screen: easier to tap
+	   and to type in. (A width utility such as w-28 still wins.) */
+	@media (width < 53.75rem) {
 		input:not([type='checkbox'], [type='radio'], [type='hidden']),
 		select,
 		textarea,
@@ -230,64 +325,64 @@
 		}
 	}
 
-	/* ── Tables ── light header, one line under each row */
+	/* ── Tables ── */
 	table {
 		border-collapse: collapse;
-		background-color: white;
+		background-color: var(--surface);
 	}
 
 	th,
 	td {
-		border-color: var(--color-slate-200);
-		padding: 0.5rem 0.75rem;
+		padding: 12px 14px;
 		text-align: left;
 		vertical-align: top;
+		border-color: var(--line);
 	}
 
 	th {
-		border-bottom: 1px solid var(--color-brand-200);
-		background-color: var(--color-brand-50);
-		font-size: var(--text-xs);
+		background-color: var(--surface-2);
+		font-size: 0.72rem;
 		font-weight: 700;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.12em;
 		text-transform: uppercase;
 		white-space: nowrap;
-		color: var(--color-brand-800);
+		color: var(--muted);
 	}
 
 	td {
-		border-bottom: 1px solid var(--color-slate-200);
+		border-bottom: 1px solid var(--line);
 	}
 
 	tbody tr:hover {
-		background-color: var(--color-brand-50);
+		background-color: var(--surface-2);
 	}
 }
 
 @layer components {
 	/* ── Buttons ──
 	   A button without any class is styled here too:
-	     submits a form (Save, Add, Create)      → filled, brand   (same as .btn)
-	     type="button" (Edit, Cancel: no submit) → outlined        (same as .btn-secondary)
-	   A button WITH a class is left alone, so utilities or .btn-* decide.
+	     submits a form (Warda, Agregá) → the orange main button   (same as .btn)
+	     type="button" (Kanselá)        → outlined                 (same as .btn-secondary)
+	   A screen has ONE orange button. Everything else gets .btn-secondary.
 	   The .btn-* classes also work on a link: <a href="…" class="btn">. */
 	button:not([class]),
 	.btn,
 	.btn-secondary,
+	.btn-quiet,
 	.btn-danger {
 		display: inline-flex;
-		min-height: 2.5rem;
+		min-height: 46px;
 		align-items: center;
 		justify-content: center;
-		gap: 0.375rem;
-		border-radius: var(--radius-md);
-		border: 1px solid transparent;
-		padding: 0.375rem 0.875rem;
-		font-size: var(--text-sm);
-		font-weight: 600;
-		line-height: 1.25rem;
+		gap: 0.5rem;
+		border-radius: 12px;
+		border: 1.5px solid transparent;
+		padding: 0.25rem 1.25rem;
+		font-size: 0.95rem;
+		font-weight: 800;
+		line-height: 1.25;
 		text-decoration: none;
-		white-space: nowrap;
+		text-align: center;
 		transition:
 			background-color 150ms,
 			border-color 150ms,
@@ -296,136 +391,140 @@
 
 	button:not([class]),
 	.btn {
-		border-color: var(--color-brand-900);
-		background-color: var(--color-brand-900);
+		background-color: var(--orange);
 		color: white;
-		box-shadow: var(--shadow-xs);
+		box-shadow: 0 8px 20px -10px rgb(255 111 13 / 0.8);
 	}
 
 	button:not([class]):hover:not(:disabled),
 	.btn:hover:not(:disabled) {
-		border-color: var(--color-brand-800);
-		background-color: var(--color-brand-800);
+		background-color: #ef6400;
 		color: white;
 	}
 
 	button:not([class]):active:not(:disabled),
 	.btn:active:not(:disabled) {
-		border-color: var(--color-brand-950);
-		background-color: var(--color-brand-950);
+		background-color: var(--coral);
 	}
 
 	button[type='button']:not([class]),
 	.btn-secondary {
-		border-color: var(--color-slate-300);
-		background-color: white;
-		color: var(--color-slate-800);
-		box-shadow: var(--shadow-xs);
+		border-color: var(--line);
+		background-color: transparent;
+		color: var(--brand-ink);
+		box-shadow: none;
 	}
 
 	button[type='button']:not([class]):hover:not(:disabled),
 	.btn-secondary:hover:not(:disabled) {
-		border-color: var(--color-brand-400);
-		background-color: var(--color-brand-50);
-		color: var(--color-brand-800);
+		border-color: var(--brand-ink);
+		background-color: transparent;
+		color: var(--brand-ink);
 	}
 
-	button[type='button']:not([class]):active:not(:disabled),
-	.btn-secondary:active:not(:disabled) {
-		background-color: var(--color-brand-100);
+	.btn-quiet {
+		background-color: var(--surface-2);
+		color: var(--ink);
+	}
+
+	.btn-quiet:hover:not(:disabled) {
+		border-color: var(--line);
 	}
 
 	/* Deleting and removing: quiet until hovered, so it isn't hit by accident */
 	.btn-danger {
-		border-color: var(--color-red-200);
-		background-color: white;
-		color: var(--color-red-700);
+		border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+		color: var(--danger);
 	}
 
 	.btn-danger:hover:not(:disabled) {
-		border-color: var(--color-red-600);
-		background-color: var(--color-red-600);
+		border-color: var(--danger);
+		background-color: var(--danger);
 		color: white;
+	}
+
+	/* Together with one of the above: class="btn-secondary btn-sm" */
+	.btn-sm {
+		min-height: 36px;
+		border-radius: 10px;
+		padding: 0.125rem 0.875rem;
+		font-size: 0.85rem;
 	}
 
 	/* Small square buttons inside table rows (delete, up, down, edit) */
 	.btn-icon {
 		display: inline-flex;
-		height: 2rem;
-		min-width: 2rem;
+		height: 36px;
+		min-width: 36px;
 		align-items: center;
 		justify-content: center;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--color-slate-300);
-		background-color: white;
+		border-radius: 10px;
+		border: 1.5px solid var(--line);
 		padding: 0 0.5rem;
-		font-size: var(--text-sm);
-		font-weight: 500;
-		color: var(--color-slate-700);
-		transition:
-			background-color 150ms,
-			border-color 150ms,
-			color 150ms;
+		font-size: 0.85rem;
+		font-weight: 700;
+		text-decoration: none;
+		color: var(--brand-ink);
 	}
 
 	.btn-icon:hover:not(:disabled) {
-		border-color: var(--color-brand-400);
-		background-color: var(--color-brand-50);
-		color: var(--color-brand-800);
+		border-color: currentColor;
 	}
 
-	/* On a touch screen a finger needs more room than a mouse pointer */
+	/* On a touch screen a finger needs at least 44px */
 	@media (pointer: coarse) {
-		button:not([class]),
-		.btn,
-		.btn-secondary,
-		.btn-danger {
-			min-height: 2.75rem;
+		.btn-sm {
+			min-height: 44px;
 		}
 
 		.btn-icon {
-			height: 2.75rem;
-			min-width: 2.75rem;
+			height: 44px;
+			min-width: 44px;
 		}
 	}
 
 	/* ── Boxes ── */
 	.card {
-		border-radius: var(--radius-lg);
-		border: 1px solid var(--color-slate-200);
-		background-color: white;
-		padding: 1rem;
-		box-shadow: var(--shadow-xs);
+		border-radius: var(--radius-xl);
+		border: 1px solid var(--line);
+		background-color: var(--surface);
+		padding: 1.25rem;
+		box-shadow: var(--shadow);
 
-		@media (min-width: 40rem) {
-			padding: 1.25rem;
+		@media (width >= 40rem) {
+			padding: 1.5rem;
 		}
+	}
+
+	/* <section class="card" data-dep style={depStyle(team.name)}> */
+	.card[data-dep] {
+		border-left: 4px solid var(--dep);
 	}
 
 	/* The "add an item / add a position" forms: dashed, so they read as
 	   "something new goes here" and not as existing content */
 	.panel {
 		border-radius: var(--radius-lg);
-		border: 1px dashed var(--color-slate-300);
-		background-color: var(--color-slate-50);
-		padding: 0.75rem;
+		border: 1.5px dashed var(--line);
+		background-color: var(--surface);
+		padding: 1rem;
 	}
 
 	/* <ul class="list">: a white box with a line between the rows */
 	.list {
 		overflow: hidden;
-		border-radius: var(--radius-lg);
-		border: 1px solid var(--color-slate-200);
-		background-color: white;
-		box-shadow: var(--shadow-xs);
+		border-radius: var(--radius-xl);
+		border: 1px solid var(--line);
+		background-color: var(--surface);
+		box-shadow: var(--shadow);
 	}
 
 	.list > li {
-		padding: 0.75rem 1rem;
+		padding: 0.875rem 1.25rem;
 	}
 
 	.list > li + li {
-		border-top: 1px solid var(--color-slate-200);
+		border-top: 1px solid var(--line);
 	}
 
 	/* <div class="table-wrap"><table>…: a wide table scrolls sideways inside
@@ -433,14 +532,14 @@
 	.table-wrap {
 		overflow-x: auto;
 		border-radius: var(--radius-lg);
-		border: 1px solid var(--color-slate-200);
-		background-color: white;
-		box-shadow: var(--shadow-xs);
+		border: 1px solid var(--line);
+		background-color: var(--surface);
+		box-shadow: var(--shadow);
 	}
 
 	.table-wrap table {
 		width: 100%;
-		font-size: var(--text-sm);
+		font-size: 0.92rem;
 	}
 
 	.table-wrap tbody tr:last-child td {
@@ -451,21 +550,21 @@
 	   sheet. Used by the print view. */
 	.table-grid th,
 	.table-grid td {
-		border: 1px solid var(--color-slate-400);
+		border: 1px solid color-mix(in srgb, var(--muted) 60%, transparent);
 		padding: 0.25rem 0.5rem;
 	}
 
 	/* <table class="table-stack">: a table with many columns doesn't fit on
-	   a phone. Below 640px every row becomes a small card instead:
+	   a small screen. Below 860px every row becomes a small card instead:
 
-	     TIME     08:30 – 08:45
-	     ACTION   Welcome
-	     WHO      Ana
+	     ORA      08:30 – 08:45
+	     AKSHON   Bon biní
+	     KEN      Ana
 
 	   The name on the left comes from the cell itself:
-	   <td data-label="Time">. A cell without data-label (the buttons)
+	   <td data-label="Ora">. A cell without data-label (the buttons)
 	   is shown as it is. `screen`: paper keeps the normal table. */
-	@media screen and (width < 40rem) {
+	@media screen and (width < 53.75rem) {
 		/* the header row: gone from the screen, still there for screen readers */
 		.table-stack thead {
 			position: absolute;
@@ -475,10 +574,15 @@
 			clip-path: inset(50%);
 		}
 
+		.table-stack,
+		.table-stack tbody {
+			display: block;
+		}
+
 		.table-stack tr {
 			display: block;
-			border-bottom: 1px solid var(--color-slate-200);
-			padding-block: 0.5rem;
+			border-bottom: 1px solid var(--line);
+			padding-block: 0.625rem;
 		}
 
 		.table-stack tbody tr:last-child {
@@ -488,29 +592,30 @@
 		.table-stack td {
 			display: block;
 			border: 0;
-			padding: 0.25rem 0.75rem;
+			padding: 0.25rem 1rem;
 		}
 
 		.table-stack td[data-label] {
 			position: relative;
-			min-height: 1.75rem;
-			padding-left: 7.25rem;
+			min-height: 2rem;
+			padding-left: 8.25rem;
+			overflow-wrap: anywhere;
 		}
 
 		.table-stack td[data-label]::before {
 			content: attr(data-label);
 			position: absolute;
-			top: 0.4rem;
-			left: 0.75rem;
-			width: 6rem;
+			top: 0.45rem;
+			left: 1rem;
+			width: 6.75rem;
 			overflow: hidden;
-			font-size: var(--text-xs);
+			font-size: 0.7rem;
 			font-weight: 700;
-			letter-spacing: 0.04em;
+			letter-spacing: 0.08em;
 			text-overflow: ellipsis;
 			text-transform: uppercase;
 			white-space: nowrap;
-			color: var(--color-brand-800);
+			color: var(--muted);
 		}
 
 		/* nothing filled in → no line for it */
@@ -522,13 +627,13 @@
 		   cells on a phone, just the line between the cards */
 		.table-grid.table-stack {
 			border-radius: var(--radius-lg);
-			border: 1px solid var(--color-slate-200);
+			border: 1px solid var(--line);
 			overflow: hidden;
 		}
 	}
 
-	/* <form class="form-grid">: the fields (every <label>) next to each other,
-	   as many as fit: 1 on a phone, 2 on a tablet, 3 on a wide screen.
+	/* <form class="form-grid">: the fields (every <label>) next to each other:
+	   1 column on a small screen, 2 from 860px, 3 on a wide screen.
 	   Everything that is not a label (a heading, a text, the buttons) gets
 	   a whole row. A field that needs the whole row: class="col-span-full". */
 	.form-grid {
@@ -537,9 +642,9 @@
 		   whatever is inside it */
 		grid-template-columns: minmax(0, 1fr);
 		align-items: start;
-		gap: 0.75rem 1rem;
+		gap: 1rem;
 
-		@media (width >= 40rem) {
+		@media (width >= 53.75rem) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
@@ -563,125 +668,309 @@
 	   a click next to the card can be told apart from a click on the card. */
 	.dialog {
 		margin: auto;
-		width: min(100% - 2rem, 28rem);
+		width: min(100% - 2rem, 30rem);
 		max-height: calc(100dvh - 2rem);
 		overflow-y: auto;
-		border-radius: var(--radius-xl);
-		background-color: white;
-		color: var(--color-slate-900);
-		box-shadow: var(--shadow-xl);
+		border-radius: var(--radius-2xl);
+		border: 1px solid var(--line);
+		background-color: var(--surface);
+		color: var(--ink);
+		box-shadow: var(--shadow);
 	}
 
 	/* class="dialog dialog-wide": for a form with many fields */
 	.dialog-wide {
-		width: min(100% - 2rem, 44rem);
+		width: min(100% - 2rem, 46rem);
 	}
 
-	/* the dimmed page behind it: the navy of the brand, half see-through */
+	/* the dimmed page behind it: navy, half see-through */
 	.dialog::backdrop {
-		background-color: color-mix(in srgb, var(--color-brand-950) 55%, transparent);
+		background-color: rgb(0 20 38 / 0.6);
 	}
 
 	/* it rises a little while it appears, so you see where it came from */
 	.dialog[open] {
-		animation: dialog-in 180ms ease-out;
+		animation: rise 180ms ease-out;
 	}
 
-	@keyframes dialog-in {
+	@keyframes rise {
 		from {
 			opacity: 0;
-			transform: translateY(0.75rem) scale(0.98);
+			transform: translateY(0.75rem);
 		}
 	}
 
-	/* <input type="file" class="file-input">: a dashed box ("drop or choose a
-	   file here"), and the browser's own "Choose file" button inside it made
-	   to look like our outlined button */
+	/* <input type="file" class="file-input">: a dashed box, and the browser's
+	   own "Choose file" button inside it made to look like our quiet button */
 	.file-input {
 		width: 100%;
 		cursor: pointer;
-		border: 1px dashed var(--color-slate-400);
-		background-color: var(--color-slate-50);
-		padding: 0.75rem;
+		border-style: dashed !important;
+		padding: 0.75rem !important;
 	}
 
 	.file-input::file-selector-button {
 		margin-right: 0.75rem;
 		cursor: pointer;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--color-slate-300);
-		background-color: white;
-		padding: 0.375rem 0.875rem;
-		font-size: var(--text-sm);
-		font-weight: 600;
-		color: var(--color-slate-800);
+		border-radius: 10px;
+		border: 0;
+		background-color: var(--surface-2);
+		padding: 0.5rem 0.875rem;
+		font-size: 0.85rem;
+		font-weight: 800;
+		color: var(--ink);
 	}
 
-	.file-input:hover::file-selector-button {
-		border-color: var(--color-brand-400);
-		background-color: var(--color-brand-50);
-		color: var(--color-brand-800);
+	/* ── Choosing ── */
+
+	/* <nav class="tabs"><a aria-current="page">…: the active one gets the orange line */
+	.tabs {
+		display: flex;
+		gap: 0.25rem;
+		overflow-x: auto;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.tabs a {
+		display: inline-flex;
+		min-height: 46px;
+		align-items: center;
+		gap: 0.5rem;
+		border-bottom: 3px solid transparent;
+		padding: 0 0.875rem;
+		font-weight: 700;
+		text-decoration: none;
+		white-space: nowrap;
+		color: var(--muted);
+	}
+
+	.tabs a:hover {
+		color: var(--brand-ink);
+	}
+
+	.tabs a[aria-current] {
+		border-bottom-color: var(--orange);
+		color: var(--brand-ink);
+	}
+
+	/* <button class="chip" aria-pressed={…}> */
+	.chip {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+		gap: 0.5rem;
+		border-radius: 999px;
+		border: 1.5px solid var(--line);
+		padding: 0 1rem;
+		font-size: 0.88rem;
+		font-weight: 700;
+		color: var(--ink);
+	}
+
+	.chip:hover {
+		border-color: var(--brand-ink);
+	}
+
+	.chip[aria-pressed='true'] {
+		border-color: var(--ink);
+		background-color: var(--ink);
+		color: var(--bg);
+	}
+
+	/* <input type="checkbox" class="switch">: 48 × 28px, white knob, orange when on.
+	   The knob is a round gradient that moves from left to right. */
+	input[type='checkbox'].switch {
+		height: 28px;
+		width: 48px;
+		border: 0;
+		border-radius: 999px;
+		background: radial-gradient(circle at 14px 14px, white 10.5px, transparent 11px) var(--muted);
+	}
+
+	input[type='checkbox'].switch:checked {
+		background: radial-gradient(circle at 34px 14px, white 10.5px, transparent 11px) var(--orange);
 	}
 
 	/* ── Small pieces ── */
-	.badge {
-		display: inline-flex;
+	.eyebrow {
+		display: flex;
 		align-items: center;
-		gap: 0.25rem;
-		border-radius: 9999px;
-		padding: 0.125rem 0.625rem;
-		font-size: var(--text-xs);
-		font-weight: 600;
-		line-height: 1.25rem;
-		white-space: nowrap;
+		gap: 10px;
+		margin-bottom: 0.625rem;
+		font-size: 0.74rem;
+		font-weight: 800;
+		letter-spacing: 0.16em;
+		line-height: 1.4;
+		text-transform: uppercase;
+		color: var(--accent-ink);
 	}
 
-	/* Message bars. The colours come from utilities:
-	     class="notice bg-green-100 text-green-800"   it worked
-	     class="notice bg-accent-100 text-accent-800" needs attention
-	     class="notice bg-red-100 text-red-800"       it went wrong */
+	.eyebrow::before {
+		content: '';
+		height: 2px;
+		width: 24px;
+		flex-shrink: 0;
+		border-radius: 2px;
+		background-color: var(--orange);
+	}
+
+	.lead {
+		max-width: 60ch;
+		font-size: 1.08rem;
+		color: var(--muted);
+	}
+
+	.muted {
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+
+	/* A status: always a WORD, never the colour alone.
+	   Background = 16% of the text colour. */
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		border-radius: 999px;
+		background-color: color-mix(in srgb, currentColor 16%, transparent);
+		padding: 3px 10px;
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		line-height: 1.5;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: var(--muted);
+	}
+
+	.pill-ok {
+		color: var(--ok);
+	}
+
+	.pill-wait {
+		color: var(--warn);
+	}
+
+	.pill-no {
+		color: var(--danger);
+	}
+
+	/* The name of a department on its own tint */
+	.dep-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		border-radius: 999px;
+		background-color: var(--dep-bg);
+		padding: 3px 10px;
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: var(--ink);
+	}
+
+	.dep-dot,
+	.dep-tag::before {
+		content: '';
+		display: inline-block;
+		height: 9px;
+		width: 9px;
+		flex-shrink: 0;
+		border-radius: 999px;
+		background-color: var(--dep);
+	}
+
+	/* The icon of a department on its tint */
+	.dep-icon {
+		display: inline-flex;
+		height: 44px;
+		width: 44px;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		border-radius: 14px;
+		background-color: var(--dep-bg);
+		font-size: 1.25rem;
+		color: var(--ink);
+	}
+
+	/* Message bars */
 	.notice {
-		margin-block: 0.75rem;
-		border-radius: var(--radius-md);
-		border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-		padding: 0.625rem 0.875rem;
-		font-size: var(--text-sm);
-		font-weight: 500;
+		margin-block: 1rem;
+		border-radius: var(--radius-lg);
+		border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+		background-color: color-mix(in srgb, currentColor 9%, var(--surface));
+		padding: 0.75rem 1rem;
+		font-size: 0.95rem;
+		font-weight: 600;
+	}
+
+	.notice-ok {
+		color: var(--ok);
+	}
+
+	.notice-wait {
+		color: var(--warn);
+	}
+
+	.notice-no {
+		color: var(--danger);
 	}
 
 	.notice a {
 		color: inherit;
-		font-weight: 700;
-		text-decoration-color: currentColor;
+		font-weight: 800;
 	}
 
 	.page-header {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
+		align-items: flex-end;
 		justify-content: space-between;
-		gap: 0.75rem 1rem;
-		margin-bottom: 1rem;
+		gap: 1rem 1.5rem;
+		margin-bottom: 1.75rem;
 	}
 
 	.back-link {
 		display: inline-flex;
+		min-height: 44px;
 		align-items: center;
-		gap: 0.125rem;
-		margin-bottom: 0.5rem;
-		font-size: var(--text-sm);
-		font-weight: 500;
+		gap: 0.25rem;
+		margin-bottom: 0.25rem;
+		font-size: 0.9rem;
+		font-weight: 700;
 		text-decoration: none;
-		color: var(--color-slate-600);
+		color: var(--muted);
 	}
 
 	.back-link:hover {
-		color: var(--color-brand-800);
+		color: var(--brand-ink);
 	}
 
-	.muted {
-		font-size: var(--text-sm);
-		color: var(--color-slate-600);
+	/* The logo file is navy. In dark mode: make it black, then turn it white. */
+	@media screen and (prefers-color-scheme: dark) {
+		.logo {
+			filter: brightness(0) invert(1);
+		}
+	}
+
+	/* ── Decoration ── only on the home and login screens and in empty states */
+
+	/* Contour lines of a map, fading out to the left */
+	.contours {
+		pointer-events: none;
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: url('../lib/assets/contours.svg') center / cover no-repeat;
+		opacity: 0.28;
+		mask-image: linear-gradient(to left, black 20%, transparent 85%);
+	}
+
+	/* The orange shape with one big round corner */
+	.orange-shape {
+		border-radius: 28px 28px 28px 120px;
+		background: linear-gradient(135deg, #ff8a2a, #ff6f0d, #e85a00);
+		color: white;
 	}
 
 	/* The little SVG drawings from $lib/components/Icon.svelte.
@@ -701,11 +990,10 @@
 		left: 0.5rem;
 		z-index: 50;
 		transform: translateY(-200%);
-		border-radius: var(--radius-md);
-		background-color: var(--color-brand-900);
-		padding: 0.5rem 0.875rem;
-		font-size: var(--text-sm);
-		font-weight: 600;
+		border-radius: 12px;
+		background-color: var(--navy);
+		padding: 0.5rem 1rem;
+		font-weight: 800;
 		color: white;
 	}
 
@@ -719,8 +1007,8 @@
 	*,
 	*::before,
 	*::after {
-		transition-duration: 0.01ms !important;
-		animation-duration: 0.01ms !important;
+		transition: none !important;
+		animation: none !important;
 	}
 }
 
@@ -738,12 +1026,6 @@
 	}
 
 	body {
-		background-color: white;
-	}
-
-	/* Darker lines on paper, and smaller cells so more fits on a page */
-	th,
-	td {
-		border-color: var(--color-slate-400);
+		background: white;
 	}
 }

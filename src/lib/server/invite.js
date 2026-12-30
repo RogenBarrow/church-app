@@ -59,7 +59,7 @@ export async function inviteMember(email) {
 	if (!env.SUPABASE_SECRET_KEY) {
 		return {
 			userId: null,
-			error: 'Invitations are not set up yet: SUPABASE_SECRET_KEY is missing in .env'
+			error: 'SUPABASE_SECRET_KEY ta falta den .env'
 		};
 	}
 
@@ -85,7 +85,7 @@ export async function inviteMember(email) {
  */
 export async function deleteAccount(userId) {
 	if (!env.SUPABASE_SECRET_KEY) {
-		return { error: 'SUPABASE_SECRET_KEY is missing in .env' };
+		return { error: 'SUPABASE_SECRET_KEY ta falta den .env' };
 	}
 
 	const { error } = await adminClient().auth.admin.deleteUser(userId);

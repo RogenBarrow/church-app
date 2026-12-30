@@ -1,7 +1,14 @@
 <script>
 	import { enhance } from '$app/forms';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
-	import { assignmentStatusLabels, assignmentStatusClasses } from '$lib/labels';
+	import { departmentOf, depStyle } from '$lib/departments';
+	import {
+		assignmentStatusLabels,
+		assignmentStatusClasses,
+		noName,
+		openPosition
+	} from '$lib/labels';
 
 	/**
 	 * @typedef {Object} Assignment
@@ -16,7 +23,7 @@
 	/**
 	 * @type {{
 	 *   assignments: Assignment[],
-	 *   teams: { id: string, name: string }[],
+	 *   teams: { id: string, name: string, team_roles: { name: string }[] }[],
 	 *   members: { id: string, full_name: string | null }[],
 	 *   teamMembers: { team_id: string, profile_id: string }[],
 	 *   unavailableIds: string[],
@@ -56,105 +63,126 @@
 </script>
 
 {#if groups.length > 0}
-	<h2 class="mt-8">Teams</h2>
-{/if}
+	<section class="mt-14 lg:mt-20">
+		<p class="eyebrow">Ken ta sirbi</p>
+		<h2>Departamentonan</h2>
 
-<!-- Two teams next to each other on a wide screen -->
-<div class="mt-2 grid grid-cols-1 items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-	{#each groups as team (team.id)}
-		<section class="card">
-			<h3>{team.name}</h3>
+		<!-- Two teams next to each other on a wide screen -->
+		<div class="mt-6 grid grid-cols-1 items-start gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+			{#each groups as team (team.id)}
+				<section class="card" data-dep style={depStyle(team.name)}>
+					<h3 class="flex items-center gap-3">
+						<span class="dep-icon"><Icon name={departmentOf(team.name).icon} /></span>
+						{team.name}
+					</h3>
 
-			<ul class="mt-1 divide-y divide-slate-200">
-				{#each team.assignments as assignment (assignment.id)}
-					<li class="flex flex-wrap items-center gap-2 py-2">
-						<span class="w-28 text-sm font-medium">{assignment.role_name}</span>
+					<ul class="mt-2 divide-y divide-line">
+						{#each team.assignments as assignment (assignment.id)}
+							<li class="flex flex-wrap items-center gap-2.5 py-3">
+								<span class="w-full text-[0.9rem] font-bold sm:w-32">{assignment.role_name}</span>
 
-						{#if team.canManage}
-							<!-- Picking a name saves right away: the select submits its own form -->
-							<form method="POST" action="?/assignMember" use:enhance>
-								<input type="hidden" name="assignment_id" value={assignment.id} />
-								<select
-									name="profile_id"
-									aria-label="Member for {assignment.role_name}"
-									onchange={(event) => event.currentTarget.form?.requestSubmit()}
-								>
-									<option value="" selected={!assignment.profile_id}>— open —</option>
-									{#each team.members as member (member.id)}
-										<!-- An <option> can only hold text, so "unavailable" is written out -->
-										<option value={member.id} selected={member.id === assignment.profile_id}>
-											{member.full_name ?? '(no name yet)'}
-											{unavailableIds.includes(member.id) ? ' (unavailable)' : ''}
-										</option>
-									{/each}
-								</select>
-							</form>
+								{#if team.canManage}
+									<!-- Picking a name saves right away: the select submits its own form -->
+									<form method="POST" action="?/assignMember" use:enhance class="min-w-44 flex-1">
+										<input type="hidden" name="assignment_id" value={assignment.id} />
+										<select
+											name="profile_id"
+											class="w-full"
+											aria-label="Persona pa {assignment.role_name}"
+											onchange={(event) => event.currentTarget.form?.requestSubmit()}
+										>
+											<option value="" selected={!assignment.profile_id}>— {openPosition} —</option>
+											{#each team.members as member (member.id)}
+												<!-- An <option> can only hold text, so "can't" is written out -->
+												<option value={member.id} selected={member.id === assignment.profile_id}>
+													{member.full_name ?? noName}
+													{unavailableIds.includes(member.id) ? ' (no por e dia aki)' : ''}
+												</option>
+											{/each}
+										</select>
+									</form>
+								{:else if assignment.person_label}
+									<span class="flex items-center gap-2.5 font-semibold">
+										<Avatar name={assignment.person_label} />
+										{assignment.person_label}
+									</span>
+								{:else}
+									<span
+										class="rounded-md border-[1.5px] border-dashed border-line px-3 py-1.5 text-muted"
+									>
+										{openPosition}
+									</span>
+								{/if}
+
+								{#if assignment.profile_id}
+									<span class={['pill', assignmentStatusClasses[assignment.status]]}>
+										{assignmentStatusLabels[assignment.status]}
+									</span>
+								{/if}
+
+								{#if team.canManage}
+									<form
+										method="POST"
+										action="?/deleteAssignment"
+										use:enhance
+										onsubmit={(event) => {
+											if (!confirm(`Kita e puesto "${assignment.role_name}"?`))
+												event.preventDefault();
+										}}
+										class="ml-auto"
+									>
+										<input type="hidden" name="assignment_id" value={assignment.id} />
+										<button
+											class="btn-icon text-danger"
+											aria-label="Kita e puesto {assignment.role_name}"
+										>
+											<Icon name="x" />
+										</button>
+									</form>
+								{/if}
+							</li>
 						{:else}
-							<span class={assignment.person_label ? '' : 'muted'}>
-								{assignment.person_label ?? 'Open'}
-							</span>
-						{/if}
-
-						{#if assignment.profile_id}
-							<span class={['badge', assignmentStatusClasses[assignment.status]]}>
-								{assignmentStatusLabels[assignment.status]}
-							</span>
-						{/if}
-
-						{#if team.canManage}
-							<form
-								method="POST"
-								action="?/deleteAssignment"
-								use:enhance
-								onsubmit={(event) => {
-									if (!confirm(`Remove the position "${assignment.role_name}"?`))
-										event.preventDefault();
-								}}
-								class="ml-auto"
-							>
-								<input type="hidden" name="assignment_id" value={assignment.id} />
-								<button
-									class="btn-icon text-red-700"
-									aria-label="Remove the position {assignment.role_name}"
-								>
-									<Icon name="x" />
-								</button>
-							</form>
-						{/if}
-					</li>
-				{:else}
-					<li class="muted py-2">No positions yet.</li>
-				{/each}
-			</ul>
-
-			{#if team.canManage}
-				<form
-					method="POST"
-					action="?/addAssignment"
-					use:enhance
-					class="panel mt-3 flex flex-wrap gap-2"
-				>
-					<input type="hidden" name="team_id" value={team.id} />
-					<input
-						type="text"
-						name="role_name"
-						aria-label="New position"
-						placeholder="Position, e.g. Keys"
-						class="min-w-36 flex-1"
-						required
-					/>
-					<select name="profile_id" aria-label="Member">
-						<option value="">— open —</option>
-						{#each team.members as member (member.id)}
-							<option value={member.id}>
-								{member.full_name ?? '(no name yet)'}
-								{unavailableIds.includes(member.id) ? ' (unavailable)' : ''}
-							</option>
+							<li class="muted py-3">Ainda no tin puesto.</li>
 						{/each}
-					</select>
-					<button>Add position</button>
-				</form>
-			{/if}
-		</section>
-	{/each}
-</div>
+					</ul>
+
+					{#if team.canManage}
+						<form
+							method="POST"
+							action="?/addAssignment"
+							use:enhance
+							class="panel mt-3 flex flex-wrap gap-2.5"
+						>
+							<input type="hidden" name="team_id" value={team.id} />
+							<!-- list → <datalist>: suggestions while you type; another name is fine too -->
+							<input
+								type="text"
+								name="role_name"
+								aria-label="Puesto nobo"
+								placeholder="Puesto"
+								list="roles-{team.id}"
+								class="min-w-36 flex-1"
+								required
+							/>
+							<datalist id="roles-{team.id}">
+								{#each team.team_roles as role (role.name)}
+									<option value={role.name}></option>
+								{/each}
+							</datalist>
+							<select name="profile_id" aria-label="Persona" class="min-w-36 flex-1">
+								<option value="">— {openPosition} —</option>
+								{#each team.members as member (member.id)}
+									<option value={member.id}>
+										{member.full_name ?? noName}
+										{unavailableIds.includes(member.id) ? ' (no por e dia aki)' : ''}
+									</option>
+								{/each}
+							</select>
+							<button class="btn-secondary"><Icon name="plus" /> Agregá puesto</button>
+						</form>
+					{/if}
+				</section>
+			{/each}
+		</div>
+	</section>
+{/if}

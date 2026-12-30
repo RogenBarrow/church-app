@@ -19,7 +19,7 @@ export const load = async ({ locals, url }) => {
 	const { data: services, error: queryError } = await query;
 
 	if (queryError) {
-		error(500, { message: 'Data is not available' });
+		error(500, { message: 'No por a karga e programanan' });
 	}
 
 	return { services, past };

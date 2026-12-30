@@ -2,6 +2,7 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import ProgramItemRow from '$lib/components/ProgramItemRow.svelte';
 	import { formatDate } from '$lib/dates';
+	import { roleLabel, serviceName } from '$lib/labels';
 	import {
 		computeSchedule,
 		computeProgramEnd,
@@ -31,6 +32,8 @@
 	);
 </script>
 
+<svelte:head><title>{serviceName(data.service)} · programa · ARISE</title></svelte:head>
+
 <!--
 	One page, three shapes:
 
@@ -48,25 +51,23 @@
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
 	<a href="/services/{data.service.id}" class="back-link mb-0">
-		<Icon name="chevron-left" /> Back to the service
+		<Icon name="chevron-left" /> Bèk na e programa
 	</a>
 	<button class="btn" type="button" onclick={() => window.print()}>
-		<Icon name="printer" /> Print
+		<Icon name="printer" /> Imprimí
 	</button>
 </div>
 
 <!-- ── HEADER (like the top of your Excel sheet) ── -->
-<p class="text-xs font-bold tracking-widest text-brand-700 uppercase print:text-black">
-	Service program
-</p>
+<p class="eyebrow">Programa di sirbishi</p>
 <h1 class="print:text-xl">
 	{#if data.service.is_template}
-		Template: {data.service.title}
+		Modelo: {serviceName(data.service)}
 	{:else}
-		{data.service.theme ?? data.service.title}
+		{serviceName(data.service)}
 	{/if}
 </h1>
-<p class="mt-1 text-slate-700 print:text-sm print:text-black">
+<p class="mt-1 text-muted print:text-sm print:text-black">
 	{#if !data.service.is_template}
 		{formatDate(data.service.service_date)} ·
 	{/if}
@@ -80,7 +81,7 @@
 	<dl class="mt-3 grid grid-cols-1 gap-x-8 text-sm sm:grid-cols-2 print:grid-cols-2 print:text-xs">
 		{#each keyPeople as person}
 			<div class="flex gap-2 py-0.5">
-				<dt class="font-semibold">{person.role_name}:</dt>
+				<dt class="font-semibold">{roleLabel(person.role_name)}:</dt>
 				<dd>{person.person_label ?? '—'}</dd>
 			</div>
 		{/each}
@@ -93,7 +94,7 @@
 		{#each teams as team}
 			<p class="py-0.5">
 				<strong>{team.name}:</strong>
-				{team.assignments.map((a) => `${a.role_name} – ${a.person_label ?? 'open'}`).join(', ')}
+				{team.assignments.map((a) => `${a.role_name} – ${a.person_label ?? 'habrí'}`).join(', ')}
 			</p>
 		{/each}
 	</div>
@@ -106,19 +107,19 @@
 <table class="table-grid table-stack mt-4 w-full text-sm print:text-xs">
 	<thead>
 		<tr>
-			<th>Time</th>
-			<th>Action</th>
-			<th>Who</th>
-			<th>Sound</th>
-			<th>Screen</th>
-			<th>Minutes</th>
+			<th>Ora</th>
+			<th>Akshon</th>
+			<th>Ken</th>
+			<th>Sonido</th>
+			<th>Pantaya</th>
+			<th>Minüt</th>
 		</tr>
 	</thead>
 	<tbody>
 		{#each data.service.service_sections as section}
 			<!-- The dark section row, spanning all 6 columns. On a phone it is
 			     the bar above the cards of that section. -->
-			<tr class="break-inside-avoid bg-brand-900 text-white">
+			<tr class="break-inside-avoid bg-navy text-white hover:bg-navy">
 				<td colspan="6" class="font-bold">
 					{section.title}
 					{#if section.leader_label}
@@ -131,7 +132,7 @@
 				<ProgramItemRow {item} time={schedule[item.id]} canEdit={false} />
 			{/each}
 		{:else}
-			<tr><td colspan="6" class="muted">This program has no sections yet.</td></tr>
+			<tr><td colspan="6" class="muted">E programa aki no tin parti ainda.</td></tr>
 		{/each}
 	</tbody>
 </table>

@@ -5,44 +5,47 @@
 	let { form } = $props();
 </script>
 
-<a href="/services" class="back-link"><Icon name="chevron-left" /> Services</a>
+<svelte:head><title>Programa nobo · ARISE</title></svelte:head>
 
-<h1>New service</h1>
+<a href="/services" class="back-link"><Icon name="chevron-left" /> Programanan</a>
+
+<p class="eyebrow">Sirbishi</p>
+<h1>Programa nobo</h1>
 
 {#if form?.message}
-	<p class="notice bg-red-100 text-red-800" role="alert">{form.message}</p>
+	<p class="notice notice-no" role="alert">{form.message}</p>
 {/if}
 
 <!-- A label AROUND its input: clicking the text puts the cursor in the field,
      and layout.css puts the text above the field -->
-<form method="POST" class="card form-grid my-4">
+<form method="POST" class="card form-grid mt-7">
 	<label>
-		Date
-		<input type="date" name="service_date" id="service_date" />
+		Fecha
+		<input type="date" name="service_date" required />
 	</label>
 	<label>
-		Theme
-		<input type="text" name="theme" id="theme" />
+		Tema (opshonal)
+		<input type="text" name="theme" />
 	</label>
 	<label>
-		Program starts at
-		<input type="time" name="program_starts_at" value="08:30" id="program_starts_at" />
+		E programa ta kuminsá
+		<input type="time" name="program_starts_at" value="08:30" required />
 	</label>
 	<label>
-		Coordinator
-		<input type="text" name="coordinator" id="coordinator" />
+		Koordinadó
+		<input type="text" name="coordinator" />
 	</label>
 	<label>
-		Preacher
-		<input type="text" name="preacher" id="preacher" />
+		Predikadó
+		<input type="text" name="preacher" />
 	</label>
 	<label>
-		Open church
-		<input type="text" name="open_church" id="open_church" />
+		Habri misa
+		<input type="text" name="open_church" />
 	</label>
 	<label>
-		Close church
-		<input type="text" name="close_church" id="close_church" />
+		Sera misa
+		<input type="text" name="close_church" />
 	</label>
-	<button class="btn mt-1">Create</button>
+	<button class="btn mt-1">Krea programa</button>
 </form>

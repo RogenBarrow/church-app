@@ -101,7 +101,7 @@ export function decodeCsv(buffer) {
 		return {
 			text: '',
 			error:
-				'This is an Excel file, not a CSV file. Open it in Excel, choose File → Save As, and pick the file format "CSV UTF-8 (Comma delimited)". Then upload that file.'
+				'Esaki ta un file di Excel, no un file CSV. Habri’é den Excel, skohe File → Save As, i e formato "CSV UTF-8 (Comma delimited)". Despues importá e file ei.'
 		};
 	}
 
@@ -290,7 +290,7 @@ export function readMembersCsv(text) {
 	const table = parseCsv(text);
 
 	if (table.length === 0 || table.every((cells) => cells.every((cell) => !cell.trim()))) {
-		return { error: 'This file is empty.', unknownColumns: [], rows: [] };
+		return { error: 'E file ta bashí.', unknownColumns: [], rows: [] };
 	}
 
 	// Row 1: the column names. columns[3] = 'address' means "the 4th cell of
@@ -312,7 +312,7 @@ export function readMembersCsv(text) {
 	if (!columns.includes('last_name') && !columns.includes('first_name')) {
 		return {
 			error:
-				'The first row of the file must hold the column names, with at least "Fam" (last name) or "Nòmber" (first name). Download the example file to see how.',
+				'E promé reglon di e file mester tin e nòmbernan di kolumna, ku por lo ménos "Fam" òf "Nòmber". Download e file di ehèmpel pa mira kon.',
 			unknownColumns: [],
 			rows: []
 		};
@@ -334,7 +334,7 @@ export function readMembersCsv(text) {
 
 		if (rows.length >= MAX_ROWS) {
 			return {
-				error: `This file has more than ${MAX_ROWS} members. Split it into smaller files and upload them one by one.`,
+				error: `E file tin mas ku ${MAX_ROWS} persona. Partié den filenan mas chikí i importá nan un pa un.`,
 				unknownColumns,
 				rows: []
 			};
@@ -355,14 +355,14 @@ export function readMembersCsv(text) {
 		let problem = null;
 
 		if (!values.first_name && !values.last_name) {
-			problem = 'No first or last name';
+			problem = 'No tin nòmber ni fam';
 		}
 
 		if (!problem && values.email) {
 			// Stored in lower case, so the same address typed two ways is the same
 			values.email = values.email.toLowerCase();
 			if (!looksLikeEmail(values.email)) {
-				problem = `"${values.email}" is not an email address`;
+				problem = `"${values.email}" no ta un adrès di email`;
 			}
 		}
 
@@ -371,7 +371,7 @@ export function readMembersCsv(text) {
 			if (date) {
 				values.birth_date = date;
 			} else {
-				problem = `"${values.birth_date}" is not a date of birth we can read. Write it as day-month-year, for example 14-03-1990`;
+				problem = `"${values.birth_date}" no ta un fecha ku nos por lesa. Skirbi’é komo dia-luna-aña, por ehèmpel 14-03-1990`;
 			}
 		}
 
@@ -382,9 +382,9 @@ export function readMembersCsv(text) {
 			const sameName = values.email ? undefined : rowByName.get(key);
 
 			if (sameEmail) {
-				problem = `Same email address as row ${sameEmail}`;
+				problem = `Mesun email ku reglon ${sameEmail}`;
 			} else if (sameName) {
-				problem = `Same name as row ${sameName}`;
+				problem = `Mesun nòmber ku reglon ${sameName}`;
 			} else {
 				if (values.email) rowByEmail.set(values.email, row);
 				else rowByName.set(key, row);
@@ -396,7 +396,7 @@ export function readMembersCsv(text) {
 
 	if (rows.length === 0) {
 		return {
-			error: 'The file has column names, but no members under them.',
+			error: 'E file tin nòmber di kolumna, pero no tin hende bou di nan.',
 			unknownColumns,
 			rows: []
 		};

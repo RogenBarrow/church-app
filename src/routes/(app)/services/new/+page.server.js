@@ -4,7 +4,7 @@ import { redirect, fail, error } from '@sveltejs/kit';
 export const load = async ({ parent }) => {
 	const { profile } = await parent();
 	if (profile?.role !== 'pastor') {
-		error(403, { message: 'Only pastors has access' });
+		error(403, { message: 'Solamente un pastor por krea un programa' });
 	}
 };
 
@@ -25,7 +25,7 @@ export const actions = {
 		) {
 			return fail(400, {
 				service_date: typeof service_date === 'string' ? service_date : '',
-				message: 'Date and time is invalid'
+				message: 'Yena un fecha i un ora'
 			});
 		}
 
@@ -67,7 +67,7 @@ export const actions = {
 		]);
 
 		if (assignmentsError) {
-			return fail(400, { message: 'Error inserting roles' });
+			return fail(400, { message: 'No por a agregá e hendenan klave' });
 		}
 
 		redirect(303, '/services');

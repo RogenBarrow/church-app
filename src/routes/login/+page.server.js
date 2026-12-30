@@ -10,13 +10,18 @@ export const actions = {
 		if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
 			return fail(400, {
 				email: typeof email === 'string' ? email : '',
-				message: 'Email and password are required'
+				message: 'Yena bo email i bo kontraseña'
 			});
 		}
 
 		const { error } = await locals.supabase.auth.signInWithPassword({ email, password });
 		if (error) {
-			return fail(400, { email, message: error.message });
+			// Supabase answers in English; these two are the ones people see
+			const messages = /** @type {Record<string, string>} */ ({
+				invalid_credentials: 'E email òf e kontraseña no ta korekto',
+				email_not_confirmed: 'Promé konfirmá bo kuenta ku e link den bo email'
+			});
+			return fail(400, { email, message: messages[error.code ?? ''] ?? error.message });
 		}
 		redirect(303, '/');
 	},
@@ -29,7 +34,7 @@ export const actions = {
 		if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
 			return fail(400, {
 				email: typeof email === 'string' ? email : '',
-				message: 'Email and password are required'
+				message: 'Yena bo email i bo kontraseña'
 			});
 		}
 
@@ -40,7 +45,7 @@ export const actions = {
 		return {
 			email,
 			success: true,
-			message: 'Check your email and click the link to confirm your account.'
+			message: 'Kontrolá bo email i primi riba e link pa konfirmá bo kuenta.'
 		};
 	}
 };

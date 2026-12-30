@@ -12,7 +12,7 @@ export const load = async ({ locals, params, parent }) => {
 	const canManage = canManageMembers(profile);
 
 	if (!canManage && ledTeamIds.length === 0) {
-		error(403, { message: 'Only pastors, administrators and team leaders can see members' });
+		error(403, { message: 'Solamente pastor, atministradó i lider por mira un persona' });
 	}
 
 	const from = today();
@@ -54,7 +54,7 @@ export const load = async ({ locals, params, parent }) => {
 
 	// For a leader, someone outside their teams simply doesn't exist: RLS returns no row
 	if (memberResult.error || !memberResult.data) {
-		error(404, { message: 'Member not found' });
+		error(404, { message: 'No a haña e persona' });
 	}
 
 	const queryError = assignmentsResult.error ?? blocksResult.error ?? rsvpsResult.error;
@@ -109,7 +109,7 @@ export const actions = {
 		const values = readMemberFields(await request.formData());
 
 		if (values.email && !looksLikeEmail(values.email)) {
-			return fail(400, { message: 'That email address does not look right' });
+			return fail(400, { message: 'E adrès di email no ta korekto' });
 		}
 
 		const { data: updated, error: updateError } = await locals.supabase
@@ -123,14 +123,14 @@ export const actions = {
 				// 23505 = unique_violation: another record already has this email
 				message:
 					updateError.code === '23505'
-						? 'Another member already has this email address'
+						? 'Un otro persona tin e adrès di email aki kaba'
 						: updateError.message
 			});
 		}
 
 		// RLS: only pastors, administrators (and the person themself) may update this row
 		if (updated.length === 0) {
-			return fail(403, { message: 'Only pastors and administrators can edit a member' });
+			return fail(403, { message: 'Solamente pastor i atministradó por editá un persona' });
 		}
 
 		return { success: true, saved: 'details' };
@@ -140,7 +140,7 @@ export const actions = {
 	invite: async ({ locals, params }) => {
 		// The invitation uses the secret key, which skips RLS: check the caller here
 		if (!(await requireMemberManager(locals.supabase))) {
-			return fail(403, { message: 'Only pastors and administrators can invite members' });
+			return fail(403, { message: 'Solamente pastor i atministradó por invitá hende' });
 		}
 
 		const { data: member } = await locals.supabase
@@ -150,19 +150,19 @@ export const actions = {
 			.maybeSingle();
 
 		if (!member) {
-			return fail(404, { message: 'Member not found' });
+			return fail(404, { message: 'No a haña e persona' });
 		}
 		if (member.has_account) {
-			return fail(400, { message: 'This member already has an account' });
+			return fail(400, { message: 'E persona aki tin un login kaba' });
 		}
 		if (!member.email) {
-			return fail(400, { message: 'Add an email address first (Edit details)' });
+			return fail(400, { message: 'Promé agregá un adrès di email (Editá)' });
 		}
 
 		const { userId, error: inviteError } = await inviteMember(member.email);
 
 		if (inviteError || !userId) {
-			return fail(400, { message: `The invitation could not be sent: ${inviteError}` });
+			return fail(400, { message: `No por a manda e invitashon: ${inviteError}` });
 		}
 
 		// The record was merged into the new account, which has another id
@@ -184,7 +184,7 @@ export const actions = {
 		// The secret key skips RLS, so everything is checked here first, with
 		// answers from the database (never from the form or the page data)
 		if (!(await requireMemberManager(locals.supabase))) {
-			return fail(403, { message: 'Only pastors and administrators can remove members' });
+			return fail(403, { message: 'Solamente pastor i atministradó por kita hende' });
 		}
 
 		const { user } = await locals.safeGetSession();
@@ -199,14 +199,14 @@ export const actions = {
 		]);
 
 		if (!target) {
-			return fail(404, { message: 'Member not found' });
+			return fail(404, { message: 'No a haña e persona' });
 		}
 
 		if (target.has_account) {
 			// Removing your own account would log you out for good, and could
 			// leave the church without a pastor
 			if (target.id === user?.id) {
-				return fail(400, { message: "You can't remove yourself" });
+				return fail(400, { message: 'Bo no por kita bo mes' });
 			}
 
 			// An administrator manages the members, but may not remove a pastor
@@ -214,14 +214,14 @@ export const actions = {
 			// decide who has which role"
 			if (target.role !== 'member' && me?.role !== 'pastor') {
 				return fail(403, {
-					message: 'Only a pastor can remove a pastor or an administrator'
+					message: 'Solamente un pastor por kita un pastor òf un atministradó'
 				});
 			}
 
 			const { error: accountError } = await deleteAccount(target.id);
 
 			if (accountError) {
-				return fail(400, { message: `The login account could not be removed: ${accountError}` });
+				return fail(400, { message: `No por a kita e login: ${accountError}` });
 			}
 		}
 
@@ -238,8 +238,8 @@ export const actions = {
 		if (deleted.length === 0) {
 			return fail(400, {
 				message: target.has_account
-					? 'The login account is removed, but the member is still on the list. Try "Remove member" again.'
-					: 'The member could not be removed'
+					? 'E login ta kitá, pero e persona ta riba e lista ainda. Primi "Kita persona" un biaha mas.'
+					: 'No por a kita e persona'
 			});
 		}
 
@@ -251,7 +251,7 @@ export const actions = {
 		const role = formdata.get('role');
 
 		if (typeof role !== 'string' || !(role in roleLabels)) {
-			return fail(400, { message: 'Pick a valid role' });
+			return fail(400, { message: 'Skohe un ròl' });
 		}
 
 		// Nobody may update profiles.role directly; the database function

@@ -2,10 +2,13 @@
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import MemberFieldInputs from '$lib/components/MemberFieldInputs.svelte';
-	import { formatShortDate } from '$lib/dates';
-	import { roleLabels } from '$lib/labels';
+	import Toast from '$lib/components/Toast.svelte';
+	import { formatShortDate, today } from '$lib/dates';
+	import { depStyle } from '$lib/departments';
+	import { noName, roleLabels } from '$lib/labels';
 	import { memberFields } from '$lib/memberFields';
 	import { canManageMembers } from '$lib/roles';
 
@@ -15,8 +18,12 @@
 	let canManage = $derived(canManageMembers(data.profile));
 	let hasFilters = $derived(Boolean(data.filters.q || data.filters.role || data.filters.team));
 
-	// ── The pop-up with the "add member" form ──
-	// Works like the ones on the availability and events pages.
+	// The name has its own column (with the avatar); the rest of the membership
+	// sheet comes after the departments and the availability
+	const otherFields = memberFields.filter((f) => f.name !== 'last_name' && f.name !== 'first_name');
+	let columnCount = $derived(otherFields.length + 4 + (data.seesAvailability ? 1 : 0));
+
+	// ── The pop-up with the "add someone" form ──
 	// $state, because the <dialog> sits inside an {#if}: it only exists (and
 	// this variable only gets filled) for someone who may add members.
 	/** @type {HTMLDialogElement | undefined} */
@@ -26,7 +33,7 @@
 	let addError = $state('');
 	/** @type {HTMLElement | undefined} */
 	let errorBox = $state();
-	// True between clicking "Add member" and the answer of the server
+	// True between clicking the button and the answer of the server
 	let adding = $state(false);
 
 	function openDialog() {
@@ -35,101 +42,123 @@
 	}
 </script>
 
+<svelte:head><title>Hendenan · ARISE</title></svelte:head>
+
+<Toast message={page.url.searchParams.has('removed') ? 'E persona ta kitá for di e lista.' : ''} />
+
 <header class="page-header">
 	<div>
-		<h1>Members</h1>
+		<p class="eyebrow">Boluntario i miembro</p>
+		<h1>Hendenan</h1>
 		{#if !canManage}
-			<p class="muted mt-1">You see the members of the teams you lead.</p>
+			<p class="lead mt-3">E miembronan di e departamentonan ku bo ta lider di dje.</p>
 		{/if}
 	</div>
 	{#if canManage}
-		<!-- One member: the pop-up. Many at once: the import page. -->
-		<div class="flex flex-wrap items-center gap-2">
-			<a href="/members/import" class="btn-secondary"><Icon name="upload" /> Import CSV</a>
+		<!-- One person: the pop-up. Many at once: the import page. -->
+		<div class="flex flex-wrap items-center gap-2.5">
+			<a href="/members/import" class="btn-secondary"><Icon name="upload" /> Importá CSV</a>
 			<button type="button" class="btn" onclick={openDialog}>
-				<Icon name="plus" /> Add member
+				<Icon name="plus" /> Agregá persona
 			</button>
 		</div>
 	{/if}
 </header>
 
-{#if page.url.searchParams.has('removed')}
-	<p class="notice bg-green-100 text-green-800"><Icon name="check" /> Member removed.</p>
-{/if}
-
 <!-- A GET form: no action on the server. Submitting it just puts the fields
      in the URL (?q=…&role=…), and the load function reads them from there. -->
-<form method="GET" class="card my-4 flex flex-wrap items-end gap-3">
+<form method="GET" class="card flex flex-wrap items-end gap-3">
 	<label class="min-w-48 flex-1">
-		Search
-		<input type="search" name="q" value={data.filters.q} placeholder="First or last name" />
+		Buska
+		<input type="search" name="q" value={data.filters.q} placeholder="Nòmber òf fam" />
+	</label>
+	<label>
+		Departamento
+		<select name="team">
+			<option value="">Tur</option>
+			{#each data.teams as team (team.id)}
+				<option value={team.id} selected={data.filters.team === team.id}>{team.name}</option>
+			{/each}
+		</select>
 	</label>
 	{#if canManage}
 		<label>
-			Role
+			Ròl
 			<select name="role">
-				<option value="">All roles</option>
+				<option value="">Tur</option>
 				{#each Object.entries(roleLabels) as [value, label] (value)}
 					<option {value} selected={data.filters.role === value}>{label}</option>
 				{/each}
 			</select>
 		</label>
 	{/if}
-	<label>
-		Team
-		<select name="team">
-			<option value="">All teams</option>
-			{#each data.teams as team (team.id)}
-				<option value={team.id} selected={data.filters.team === team.id}>{team.name}</option>
-			{/each}
-		</select>
-	</label>
-	<button class="btn-secondary">Filter</button>
+	<button class="btn-secondary">Buska</button>
 	{#if hasFilters}
-		<a href="/members" class="self-center text-sm">Clear</a>
+		<a href="/members" class="self-center">Limpia</a>
 	{/if}
 </form>
 
 <!-- role="status": a screen reader reads the new number after filtering -->
-<p class="muted mb-2" role="status">
+<p class="muted mt-6 mb-2" role="status">
 	{data.members.length}
-	{data.members.length === 1 ? 'member' : 'members'}
+	{data.members.length === 1 ? 'persona' : 'personanan'}
 </p>
 
 <!-- Many columns (the membership sheet). Wide screen: a table that scrolls
-     sideways inside this box when it doesn't fit. Phone: one card per member
-     (.table-stack), where the fields that are empty are left out. -->
+     sideways inside this box when it doesn't fit. Small screen: one card per
+     person (.table-stack), where the fields that are empty are left out. -->
 <div class="table-wrap">
 	<table class="table-stack">
 		<thead>
 			<tr>
-				{#each memberFields as field (field.name)}
+				<th>Nòmber</th>
+				<th>Departamento</th>
+				{#if data.seesAvailability}<th>Disponibilidat</th>{/if}
+				{#each otherFields as field (field.name)}
 					<th>{field.label}</th>
 				{/each}
 				<th>Login</th>
-				<th>App role</th>
-				<th>Teams</th>
+				<th>Ròl den app</th>
 			</tr>
 		</thead>
 		<tbody>
 			{#each data.members as member (member.id)}
 				<tr>
-					{#each memberFields as field (field.name)}
-						<td
-							data-label={field.label}
-							class={{
-								'max-sm:hidden':
-									!member.details[field.name] &&
-									field.name !== 'last_name' &&
-									field.name !== 'first_name'
-							}}
-						>
-							{#if field.name === 'last_name' || field.name === 'first_name'}
-								<!-- Both name cells open the member's page -->
-								<a href="/members/{member.id}" class="whitespace-nowrap">
-									{member.details[field.name] ?? (member.full_name ? '' : '(not filled in)')}
-								</a>
-							{:else if field.type === 'date'}
+					<td data-label="Nòmber">
+						<span class="flex items-center gap-2.5">
+							<Avatar name={member.full_name} />
+							<!-- "Fam, Nòmber": the list is in this order -->
+							<a href="/members/{member.id}" class="md:whitespace-nowrap">
+								{[member.details.last_name, member.details.first_name].filter(Boolean).join(', ') ||
+									(member.full_name ?? noName)}
+							</a>
+						</span>
+					</td>
+					<td data-label="Departamento" class={{ 'max-md:hidden': member.teams.length === 0 }}>
+						<span class="flex flex-wrap gap-1.5">
+							{#each member.teams as team (team.id)}
+								<span class="dep-tag whitespace-nowrap" style={depStyle(team.name)}>
+									{team.name}{team.is_leader ? ' (lider)' : ''}
+								</span>
+							{/each}
+						</span>
+					</td>
+					{#if data.seesAvailability}
+						<td data-label="Disponibel" class="md:whitespace-nowrap">
+							{#if !member.away}
+								<span class="pill pill-ok">Disponibel</span>
+							{:else if member.away.starts_on <= today()}
+								<span class="pill pill-no">No por te {formatShortDate(member.away.ends_on)}</span>
+							{:else}
+								<span class="pill pill-wait">
+									No por for di {formatShortDate(member.away.starts_on)}
+								</span>
+							{/if}
+						</td>
+					{/if}
+					{#each otherFields as field (field.name)}
+						<td data-label={field.label} class={{ 'max-md:hidden': !member.details[field.name] }}>
+							{#if field.type === 'date'}
 								<span class="whitespace-nowrap tabular-nums">
 									{formatShortDate(member.details[field.name])}
 								</span>
@@ -139,21 +168,16 @@
 						</td>
 					{/each}
 					<td data-label="Login" class="whitespace-nowrap">
-						{#if member.has_account}
-							<span class="badge bg-green-100 text-green-800">Account</span>
-						{:else}
-							<span class="badge bg-slate-200 text-slate-800">No account</span>
-						{/if}
+						<span class={['pill', member.has_account && 'pill-ok']}>
+							{member.has_account ? 'Tin login' : 'Sin login'}
+						</span>
 					</td>
-					<td data-label="App role" class="whitespace-nowrap">{roleLabels[member.role]}</td>
-					<td data-label="Teams" class={{ 'max-sm:hidden': member.teams.length === 0 }}>
-						{member.teams.map((t) => (t.is_leader ? `${t.name} (leader)` : t.name)).join(', ')}
-					</td>
+					<td data-label="Ròl den app" class="whitespace-nowrap">{roleLabels[member.role]}</td>
 				</tr>
 			{:else}
 				<tr>
-					<td colspan={memberFields.length + 3} class="muted">
-						{hasFilters ? 'Nobody matches these filters.' : 'No members yet.'}
+					<td colspan={columnCount} class="muted">
+						{hasFilters ? 'No a haña niun hende.' : 'Ainda no tin hende riba e lista.'}
 					</td>
 				</tr>
 			{/each}
@@ -164,7 +188,7 @@
 {#if canManage}
 	<!--
 		The pop-up. Invisible until showModal() is called.
-		Ways out without saving: Cancel, the Esc key, or a click on the dimmed
+		Ways out without saving: Kanselá, the Esc key, or a click on the dimmed
 		page behind the card (that click lands on the <dialog> element itself).
 
 		action="/members/new": the form is sent to the action that already exists
@@ -174,12 +198,12 @@
 		dialog-wide: this form has many fields, so the card is wider and the
 		fields sit in two columns (one column on a phone). When the form is
 		taller than the screen, it scrolls inside the card and the buttons stay
-		in view at the bottom (sticky). scroll-pb-20 keeps a field you Tab to
+		in view at the bottom (sticky). scroll-pb-24 keeps a field you Tab to
 		from ending up hidden behind those buttons.
 	-->
 	<dialog
 		bind:this={dialog}
-		class="dialog dialog-wide scroll-pb-20"
+		class="dialog dialog-wide scroll-pb-24"
 		aria-labelledby="add-member-title"
 		onclick={(event) => {
 			if (event.target === dialog) dialog?.close();
@@ -188,7 +212,7 @@
 		<form
 			method="POST"
 			action="/members/new"
-			class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2"
+			class="grid grid-cols-1 gap-4 p-6 pb-0 sm:grid-cols-2"
 			use:enhance={() => {
 				addError = '';
 				adding = true;
@@ -197,7 +221,7 @@
 					adding = false;
 					if (result.type === 'failure') {
 						// Not saved: keep the pop-up open, with what was typed, and say why
-						addError = String(result.data?.message ?? 'Could not add the member.');
+						addError = String(result.data?.message ?? 'No por a agregá e persona.');
 						// tick() waits until the error is on the page; then bring it into view
 						await tick();
 						errorBox?.scrollIntoView({ block: 'nearest' });
@@ -210,42 +234,39 @@
 			}}
 		>
 			<div class="sm:col-span-2">
-				<h2 id="add-member-title">Add member</h2>
-				<p class="muted mt-1">
-					Only a name is required. A member doesn't need an email address or a login to be on the
-					list, in a team, or on a service program.
+				<h2 id="add-member-title">Agregá persona</h2>
+				<p class="muted mt-2">
+					Solamente un nòmber ta nesesario. Un persona no mester di email ni login pa ta riba e
+					lista, den un departamento òf riba un programa.
 				</p>
 			</div>
 
 			<MemberFieldInputs values={{}} withEmail />
 
 			{#if data.canInvite}
-				<label class="flex items-center gap-2 sm:col-span-2">
-					<input type="checkbox" name="invite" />
-					Send an invitation email, so they can log in
+				<label class="flex items-center gap-3 sm:col-span-2">
+					<input type="checkbox" name="invite" class="switch" />
+					Manda un invitashon pa email, pa e persona por drenta
 				</label>
 			{:else}
 				<p class="muted sm:col-span-2">
-					Invitations are not set up on this server yet, so this adds the member without a login.
+					Invitashon no ta konfigurá riba e server aki ainda, pues e persona ta wòrdu agregá sin
+					login.
 				</p>
 			{/if}
 
 			{#if addError}
-				<p
-					bind:this={errorBox}
-					class="notice my-0 bg-red-100 text-red-800 sm:col-span-2"
-					role="alert"
-				>
+				<p bind:this={errorBox} class="notice notice-no my-0 sm:col-span-2" role="alert">
 					{addError}
 				</p>
 			{/if}
 
 			<div
-				class="sticky bottom-0 -mx-5 -mb-5 flex justify-end gap-2 border-t border-slate-200 bg-white px-5 py-3 sm:col-span-2"
+				class="sticky bottom-0 -mx-6 flex justify-end gap-3 border-t border-line bg-surface px-6 py-4 sm:col-span-2"
 			>
-				<button type="button" onclick={() => dialog?.close()}>Cancel</button>
+				<button type="button" onclick={() => dialog?.close()}>Kanselá</button>
 				<!-- Disabled while saving, so a double click can't add the member twice -->
-				<button disabled={adding}>{adding ? 'Adding…' : 'Add member'}</button>
+				<button disabled={adding}>{adding ? 'Ta agregá…' : 'Agregá'}</button>
 			</div>
 		</form>
 	</dialog>

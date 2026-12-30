@@ -1,54 +1,87 @@
 // The text (and colours) shown for the enum values stored in the database.
-// One place, so every page shows the same words.
+// One place, so every page shows the same words. The values themselves
+// (pending, draft, …) stay English: they live in the database and the code.
 //
-// The *Classes go on a badge:  <span class={['badge', serviceStatusClasses[status]]}>
-// A badge always shows the words too, never the colour alone.
+// The *Classes go on a pill:  <span class={['pill', serviceStatusClasses[status]]}>
+// A pill always shows the word too, never the colour alone.
 
 /** @type {Record<string, string>} */
 export const assignmentStatusLabels = {
-	pending: 'Not answered yet',
-	accepted: 'Accepted',
-	declined: 'Declined'
+	pending: 'Ta warda',
+	accepted: 'Konfirmá',
+	declined: 'No por'
 };
 
 /** @type {Record<string, string>} */
 export const assignmentStatusClasses = {
-	pending: 'bg-accent-100 text-accent-800',
-	accepted: 'bg-green-100 text-green-800',
-	declined: 'bg-red-100 text-red-800'
+	pending: 'pill-wait',
+	accepted: 'pill-ok',
+	declined: 'pill-no'
 };
 
 /** @type {Record<string, string>} */
 export const serviceStatusLabels = {
-	draft: 'Draft',
-	submitted: 'Submitted for approval',
-	approved: 'Approved'
+	draft: 'Konsepto',
+	submitted: 'Ta warda aprobashon',
+	approved: 'Aprobá'
 };
 
 /** @type {Record<string, string>} */
 export const serviceStatusClasses = {
-	draft: 'bg-accent-100 text-accent-800',
-	submitted: 'bg-brand-100 text-brand-800',
-	approved: 'bg-green-100 text-green-800'
+	draft: 'pill-quiet',
+	submitted: 'pill-wait',
+	approved: 'pill-ok'
 };
 
 /** @type {Record<string, string>} */
 export const rsvpLabels = {
-	going: 'Going',
-	maybe: 'Maybe',
-	not_going: "Can't go"
+	going: 'Ta bini',
+	maybe: 'Kisas',
+	not_going: 'No por'
 };
 
 /** @type {Record<string, string>} */
 export const rsvpClasses = {
-	going: 'bg-green-100 text-green-800',
-	maybe: 'bg-accent-100 text-accent-800',
-	not_going: 'bg-slate-200 text-slate-800'
+	going: 'pill-ok',
+	maybe: 'pill-wait',
+	not_going: 'pill-quiet'
 };
 
 /** @type {Record<string, string>} */
 export const roleLabels = {
-	member: 'Member',
-	administrator: 'Administrator',
+	member: 'Miembro',
+	administrator: 'Atministradó',
 	pastor: 'Pastor'
 };
+
+/** Shown for a person whose name isn't filled in */
+export const noName = '(sin nòmber)';
+
+/** Shown for a position nobody has yet */
+export const openPosition = 'Ainda no tin hende';
+
+/**
+ * The name of a service. Every service gets the title "Sunday service" from
+ * the database unless someone typed another one, so show that in Papiamentu.
+ * @param {{ title: string, theme?: string | null }} service
+ */
+export function serviceName({ title, theme }) {
+	return theme || (title === 'Sunday service' ? 'Asamblea di Famia' : title);
+}
+
+/**
+ * The key people the app creates with every new service have English names in
+ * the database. Anything else is shown as it was typed.
+ * @type {Record<string, string>}
+ */
+const keyRoles = {
+	'Service coordinator': 'Koordinadó di sirbishi',
+	Preacher: 'Predikadó',
+	'Open church': 'Habri misa',
+	'Close church': 'Sera misa'
+};
+
+/** @param {string} roleName */
+export function roleLabel(roleName) {
+	return keyRoles[roleName] ?? roleName;
+}

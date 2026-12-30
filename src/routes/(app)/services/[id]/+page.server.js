@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { fail, redirect } from '@sveltejs/kit';
-import { notifyApproved, notifyAssigned } from '$lib/server/notifications';
+import { canSendEmail } from '$lib/server/email';
+import { notifyAssigned, notifyProgram } from '$lib/server/notifications';
 
 /**
  * The two columns that say WHO is assigned: the member (profile_id) and the
@@ -23,6 +24,35 @@ async function findPerson(supabase, profile_id) {
 	return { profile_id, person_label: member?.full_name ?? null };
 }
 
+/**
+ * Which departments get the program by email: what was ticked in the pop-up,
+ * minus what this user may not email. A pastor may email every department and
+ * the key people, a leader only the departments they lead. Asked from the
+ * database, never taken from the form.
+ * @param {App.Locals} locals
+ * @param {FormData} formdata
+ * @returns {Promise<{ groups: string[], wholeTeams: boolean }>}
+ */
+async function readMailChoice(locals, formdata) {
+	const ticked = formdata.getAll('group').map(String);
+	const wholeTeams = formdata.get('whole_teams') === 'on';
+
+	const { user } = await locals.safeGetSession();
+	const [{ data: me }, { data: led }] = await Promise.all([
+		locals.supabase.from('profiles').select('role').eq('id', user?.id).maybeSingle(),
+		locals.supabase
+			.from('team_members')
+			.select('team_id')
+			.eq('profile_id', user?.id)
+			.eq('is_leader', true)
+	]);
+
+	if (me?.role === 'pastor') return { groups: ticked, wholeTeams };
+
+	const mine = (led ?? []).map((t) => t.team_id);
+	return { groups: ticked.filter((group) => mine.includes(group)), wholeTeams };
+}
+
 /** @satisfies {import('./$types').Actions} */
 export const actions = {
 	addSection: async ({ request, locals, params }) => {
@@ -33,7 +63,7 @@ export const actions = {
 		if (typeof title !== 'string' || !title) {
 			return fail(400, {
 				title: typeof title === 'string' ? title : '',
-				message: 'Title cannot be empty'
+				message: 'Yena un título'
 			});
 		}
 
@@ -65,7 +95,7 @@ export const actions = {
 		const fixed_start = formdata.get('fixed_start');
 
 		if (typeof section_id !== 'string' || !section_id || typeof action !== 'string' || !action) {
-			return fail(400, { message: 'Action is required' });
+			return fail(400, { message: 'Yena un akshon' });
 		}
 
 		const { data: last } = await locals.supabase
@@ -101,7 +131,7 @@ export const actions = {
 		const item_id = formData.get('item_id');
 
 		if (typeof item_id !== 'string' || !item_id) {
-			return fail(400, { message: 'Item ID is missing' });
+			return fail(400, { message: 'No a haña e punto' });
 		}
 
 		const { error: deleteError } = await locals.supabase
@@ -122,7 +152,7 @@ export const actions = {
 		const direction = formData.get('direction');
 
 		if (typeof item_id !== 'string' || !item_id || (direction !== 'up' && direction !== 'down')) {
-			return fail(400, { message: 'Invalid request' });
+			return fail(400, { message: 'No por a move e punto' });
 		}
 
 		const { data: item } = await locals.supabase
@@ -132,7 +162,7 @@ export const actions = {
 			.single();
 
 		if (!item) {
-			return fail(404, { message: 'Item not found' });
+			return fail(404, { message: 'No a haña e punto' });
 		}
 
 		let neighborQuery = locals.supabase
@@ -179,7 +209,7 @@ export const actions = {
 		const section_id = formData.get('section_id');
 
 		if (typeof section_id !== 'string' || !section_id) {
-			return fail(400, { message: 'Section ID is missing' });
+			return fail(400, { message: 'No a haña e parti' });
 		}
 
 		const { error: deleteSectionError } = await locals.supabase
@@ -202,7 +232,7 @@ export const actions = {
 		const fixed_start = formdata.get('fixed_start');
 
 		if (typeof item_id !== 'string' || !item_id || typeof action !== 'string' || !action) {
-			return fail(400, { message: 'Action is required' });
+			return fail(400, { message: 'Yena un akshon' });
 		}
 
 		const { error: updateError } = await locals.supabase
@@ -229,7 +259,7 @@ export const actions = {
 		const new_date = formdata.get('new_date');
 
 		if (typeof new_date !== 'string' || !new_date) {
-			return fail(400, { message: 'Date is required' });
+			return fail(400, { message: 'Skohe un fecha' });
 		}
 
 		const { data: newId, error: copyError } = await locals.supabase.rpc('copy_service', {
@@ -257,7 +287,7 @@ export const actions = {
 		}
 
 		if (deleted.length === 0) {
-			return fail(403, { message: 'You are not allowed to delete this service' });
+			return fail(403, { message: 'Solamente un pastor por kita un programa' });
 		}
 
 		return redirect(303, '/services?deleted=1');
@@ -268,7 +298,7 @@ export const actions = {
 		const title = formdata.get('title');
 
 		if (typeof title !== 'string' || !title) {
-			return fail(400, { message: 'Give the template a name' });
+			return fail(400, { message: 'Duna e modelo un nòmber' });
 		}
 
 		const { data: newId, error: copyError } = await locals.supabase.rpc('copy_service', {
@@ -298,7 +328,7 @@ export const actions = {
 			typeof program_starts_at !== 'string' ||
 			!program_starts_at
 		) {
-			return fail(400, { message: 'Title and start time are required' });
+			return fail(400, { message: 'Yena un título i un ora' });
 		}
 
 		const { error: queryError } = await locals.supabase
@@ -371,7 +401,9 @@ export const actions = {
 		return { success: true, notice };
 	},
 
-	approve: async ({ locals, params, url }) => {
+	approve: async ({ request, locals, params, url }) => {
+		const choice = await readMailChoice(locals, await request.formData());
+
 		const { data: updated, error: approveError } = await locals.supabase
 			.from('services')
 			.update({ status: 'approved' })
@@ -383,12 +415,52 @@ export const actions = {
 		}
 
 		if (updated.length === 0) {
-			return fail(403, { message: 'Only pastors can approve a service' });
+			return fail(403, { message: 'Solamente un pastor por aprobá un programa' });
 		}
 
-		// The program is final: everyone who is on it gets an email.
+		// The program is final: the chosen departments get an email.
 		// (A failed email never undoes the approval; `notice` says how it went.)
-		const notice = await notifyApproved(locals.supabase, url.origin, params.id);
+		const notice = await notifyProgram(locals.supabase, url.origin, {
+			serviceId: params.id,
+			...choice
+		});
+
+		return { success: true, notice };
+	},
+
+	// Email a program that is approved already: a leader to their own
+	// departments, or the pastor (again)
+	notify: async ({ request, locals, params, url }) => {
+		const choice = await readMailChoice(locals, await request.formData());
+
+		if (choice.groups.length === 0) {
+			return fail(400, { message: 'Skohe por lo ménos un departamento' });
+		}
+
+		const { data: service } = await locals.supabase
+			.from('services')
+			.select('status')
+			.eq('id', params.id)
+			.maybeSingle();
+
+		if (service?.status !== 'approved') {
+			return fail(400, { message: 'E programa mester ta aprobá promé' });
+		}
+
+		if (!canSendEmail()) {
+			return fail(400, { message: 'Email no ta konfigurá riba e server aki' });
+		}
+
+		const notice = await notifyProgram(locals.supabase, url.origin, {
+			serviceId: params.id,
+			...choice
+		});
+
+		if (!notice) {
+			return fail(400, {
+				message: 'No tin niun hende ku un adrès di email, òf e sirbishi a pasa kaba'
+			});
+		}
 
 		return { success: true, notice };
 	},
@@ -419,7 +491,7 @@ export const actions = {
 			typeof role_name !== 'string' ||
 			!role_name.trim()
 		) {
-			return fail(400, { message: 'Give the position a name, e.g. Keys' });
+			return fail(400, { message: 'Duna e puesto un nòmber, p.e. Tekladista' });
 		}
 
 		const person = await findPerson(locals.supabase, profile_id);
@@ -461,7 +533,7 @@ export const actions = {
 		const assignment_id = formdata.get('assignment_id');
 
 		if (typeof assignment_id !== 'string' || !assignment_id) {
-			return fail(400, { message: 'Assignment ID is missing' });
+			return fail(400, { message: 'Skohe un puesto' });
 		}
 
 		const person = await findPerson(locals.supabase, formdata.get('profile_id'));
@@ -486,7 +558,8 @@ export const actions = {
 		// RLS filtered the row away: no error, but nothing was updated
 		if (updated.length === 0) {
 			return fail(403, {
-				message: 'You can only schedule your own team, while the program is a draft'
+				message:
+					'Bo por asigná solamente bo propio departamento, i solamente ora e programa ta konsepto'
 			});
 		}
 
@@ -509,7 +582,7 @@ export const actions = {
 		const assignment_id = formdata.get('assignment_id');
 
 		if (typeof assignment_id !== 'string' || !assignment_id) {
-			return fail(400, { message: 'Assignment ID is missing' });
+			return fail(400, { message: 'Skohe un puesto' });
 		}
 
 		const { data: deleted, error: deleteError } = await locals.supabase
@@ -524,7 +597,8 @@ export const actions = {
 
 		if (deleted.length === 0) {
 			return fail(403, {
-				message: 'You can only schedule your own team, while the program is a draft'
+				message:
+					'Bo por asigná solamente bo propio departamento, i solamente ora e programa ta konsepto'
 			});
 		}
 
@@ -543,7 +617,7 @@ export const actions = {
 		}
 
 		if (updated.length === 0) {
-			return fail(403, { message: 'Only pastors can unapprove a service' });
+			return fail(403, { message: 'Solamente un pastor por pone un programa bèk na konsepto' });
 		}
 
 		return { success: true };

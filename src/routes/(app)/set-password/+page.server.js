@@ -13,10 +13,10 @@ export const actions = {
 		const confirm = formdata.get('confirm');
 
 		if (typeof password !== 'string' || password.length < 8) {
-			return fail(400, { message: 'Choose a password of at least 8 characters' });
+			return fail(400, { message: 'Skohe un kontraseña di por lo ménos 8 karakter' });
 		}
 		if (password !== confirm) {
-			return fail(400, { message: 'The two passwords are not the same' });
+			return fail(400, { message: 'E dos kontraseñanan no ta meskos' });
 		}
 
 		// updateUser changes the account of whoever is logged in

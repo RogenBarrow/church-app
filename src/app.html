@@ -1,17 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="pap">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<!-- The colour of the browser's own bar on a phone -->
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0a2440" media="(prefers-color-scheme: dark)" />
 		<!-- Nunito Sans: the stand-in for the brand font Avenir on devices that
 		     don't have Avenir (see --font-sans in src/routes/layout.css). A browser
-		     that has Avenir never downloads it.
+		     that has Avenir never downloads it. Nunito (rounder) is for Arise Kids.
 		     display=swap: the text is shown in the system font until it has loaded. -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800;900&family=Nunito:wght@700;900&display=swap"
 			rel="stylesheet"
 		/>
 		%sveltekit.head%

@@ -22,7 +22,7 @@
 
 {#if editing}
 	<tr>
-		<td colspan="7" class="bg-brand-50">
+		<td colspan="7" class="bg-surface-2">
 			<!-- These fields have no visible label (the column headers are right above),
 			     so each gets an aria-label for screen readers -->
 			<form
@@ -41,43 +41,43 @@
 				<input
 					type="time"
 					name="fixed_start"
-					aria-label="Fixed start time"
+					aria-label="Ora fiho"
 					value={item.fixed_start?.slice(0, 5) ?? ''}
 				/>
 				<textarea
 					name="action"
-					aria-label="Action / song"
-					placeholder="Action / song"
+					aria-label="Akshon / kantika"
+					placeholder="Akshon / kantika"
 					rows="2"
 					class="min-w-56 flex-1"
 					value={item.action}></textarea>
-				<input type="text" name="who" aria-label="Who" placeholder="Who" value={item.who ?? ''} />
+				<input type="text" name="who" aria-label="Ken" placeholder="Ken" value={item.who ?? ''} />
 				<input
 					type="text"
 					name="sound"
-					aria-label="Sound"
-					placeholder="Sound"
+					aria-label="Sonido"
+					placeholder="Sonido"
 					value={item.sound ?? ''}
 				/>
 				<input
 					type="text"
 					name="screen"
-					aria-label="Screen"
-					placeholder="Screen"
+					aria-label="Pantaya"
+					placeholder="Pantaya"
 					value={item.screen ?? ''}
 				/>
 				<input
 					type="number"
 					name="duration_min"
-					aria-label="Minutes"
-					placeholder="Minutes"
+					aria-label="Minüt"
+					placeholder="Minüt"
 					min="0"
 					class="w-28"
 					value={item.duration_min ?? ''}
 				/>
 
-				<button>Save</button>
-				<button type="button" onclick={() => (editing = false)}>Cancel</button>
+				<button>Warda</button>
+				<button type="button" onclick={() => (editing = false)}>Kanselá</button>
 			</form>
 		</td>
 	</tr>
@@ -87,8 +87,8 @@
 		     the name shown in front of the value (see .table-stack in layout.css).
 		     tabular-nums: every digit is equally wide, so the times line up under each other -->
 		<td
-			data-label="Time"
-			class={['whitespace-nowrap tabular-nums', { 'font-bold text-red-700': time.overlap }]}
+			data-label="Ora"
+			class={['whitespace-nowrap tabular-nums', { 'font-bold text-danger': time.overlap }]}
 		>
 			{#if item.duration_min}
 				{formatMinutes(time.start)} – {formatMinutes(time.end)}
@@ -98,44 +98,44 @@
 			<!-- An icon alone says nothing to a screen reader: sr-only is text only they get.
 			     title is the tooltip for the mouse. -->
 			{#if item.fixed_start}
-				<span title="Fixed time" class="text-brand-600">
-					<Icon name="pin" /><span class="sr-only">Fixed time</span>
+				<span title="Ora fiho" class="text-ok">
+					<Icon name="pin" /><span class="sr-only">Ora fiho</span>
 				</span>
 			{/if}
 			{#if time.overlap}
-				<span title="Overlaps with another item">
-					<Icon name="alert" /><span class="sr-only">Overlaps with another item</span>
+				<span title="Ta kai huntu ku un otro punto">
+					<Icon name="alert" /><span class="sr-only">Ta kai huntu ku un otro punto</span>
 				</span>
 			{/if}
 		</td>
-		<td data-label="Action" class="whitespace-pre-line">{item.action}</td>
-		<td data-label="Who" class="whitespace-pre-line">{item.who}</td>
-		<td data-label="Sound" class="whitespace-pre-line">{item.sound}</td>
-		<td data-label="Screen" class="whitespace-pre-line">{item.screen}</td>
-		<td data-label="Minutes" class="tabular-nums">{item.duration_min}</td>
+		<td data-label="Akshon" class="whitespace-pre-line">{item.action}</td>
+		<td data-label="Ken" class="whitespace-pre-line">{item.who}</td>
+		<td data-label="Sonido" class="whitespace-pre-line">{item.sound}</td>
+		<td data-label="Pantaya" class="whitespace-pre-line">{item.screen}</td>
+		<td data-label="Minüt" class="tabular-nums">{item.duration_min}</td>
 		{#if canEdit}
 			<td>
 				<div class="flex items-center gap-1">
 					<form method="POST" action="?/moveItem" use:enhance class="flex gap-1">
 						<input type="hidden" name="item_id" value={item.id} />
-						<button class="btn-icon" name="direction" value="up" aria-label="Move up">
+						<button class="btn-icon" name="direction" value="up" aria-label="Move ariba">
 							<Icon name="arrow-up" />
 						</button>
-						<button class="btn-icon" name="direction" value="down" aria-label="Move down">
+						<button class="btn-icon" name="direction" value="down" aria-label="Move abou">
 							<Icon name="arrow-down" />
 						</button>
 					</form>
-					<button class="btn-icon" type="button" onclick={() => (editing = true)}>Edit</button>
+					<button class="btn-icon" type="button" onclick={() => (editing = true)}>Editá</button>
 					<form
 						method="POST"
 						action="?/deleteItem"
 						use:enhance
 						onsubmit={(event) => {
-							if (!confirm('Delete this item?')) event.preventDefault();
+							if (!confirm('Kita e punto aki?')) event.preventDefault();
 						}}
 					>
 						<input type="hidden" name="item_id" value={item.id} />
-						<button class="btn-icon text-red-700" aria-label="Delete item">
+						<button class="btn-icon text-danger" aria-label="Kita e punto">
 							<Icon name="x" />
 						</button>
 					</form>

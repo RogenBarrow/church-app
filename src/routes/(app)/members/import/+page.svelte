@@ -53,7 +53,7 @@
 		fileName = file.name;
 
 		if (file.size > MAX_FILE_BYTES) {
-			fileError = 'This file is too big. Split it into smaller files and upload them one by one.';
+			fileError = 'E file ta muchu grandi. Partié den filenan mas chikí i importá nan un pa un.';
 			return;
 		}
 
@@ -76,40 +76,42 @@
 	}
 </script>
 
-<a href="/members" class="back-link"><Icon name="chevron-left" /> Members</a>
+<svelte:head><title>Importá hende · ARISE</title></svelte:head>
 
-<h1>Import members</h1>
-<p class="muted mt-1 max-w-prose">
-	Add many members at once from a CSV file, for example the membership sheet saved from Excel. They
-	are added without a login; you can invite them one by one later, from their own page.
+<a href="/members" class="back-link"><Icon name="chevron-left" /> Hendenan</a>
+
+<p class="eyebrow">Hendenan</p>
+<h1>Importá hende</h1>
+<p class="lead mt-3">
+	Agregá hopi hende pareu for di un file CSV, por ehèmpel e lista di miembresia di Excel. Nan ta
+	wòrdu agregá sin login; despues bo por invitá nan un pa un for di nan propio página.
 </p>
 
 <!-- What the server answered after "Import" -->
 {#if form?.message}
-	<p class="notice bg-red-100 text-red-800" role="alert">{form.message}</p>
+	<p class="notice notice-no" role="alert">{form.message}</p>
 {/if}
 
 {#if form?.success}
-	<div class="notice bg-green-100 text-green-800" role="status">
+	<div class="notice notice-ok" role="status">
 		<p>
 			<Icon name="check" />
 			{form.added}
-			{form.added === 1 ? 'member' : 'members'} added.
+			{form.added === 1 ? 'persona' : 'personanan'} agregá.
 			{#if form.alreadyThere > 0}
 				{form.alreadyThere}
-				{form.alreadyThere === 1 ? 'was' : 'were'} on the list already and
-				{form.alreadyThere === 1 ? 'was' : 'were'} skipped.
+				tabata riba e lista kaba i a keda afó.
 			{/if}
-			<a href="/members">Open the members list</a>
+			<a href="/members">Habri e lista</a>
 		</p>
 		{#if form.problems.length > 0}
 			<p class="mt-2">
 				{form.problems.length}
-				{form.problems.length === 1 ? 'row was' : 'rows were'} not imported:
+				{form.problems.length === 1 ? 'reglon' : 'reglonnan'} no a drenta:
 			</p>
 			<ul class="mt-1 list-disc pl-5 font-normal">
 				{#each form.problems as item (item.row)}
-					<li>Row {item.row}: {item.problem}</li>
+					<li>Reglon {item.row}: {item.problem}</li>
 				{/each}
 			</ul>
 		{/if}
@@ -117,7 +119,7 @@
 {/if}
 
 <!-- Wide screen: the upload on the left (2/3), the instructions on the right (1/3) -->
-<div class="mt-4 grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+<div class="mt-7 grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
 	<div class="flex flex-col gap-4 xl:col-span-2">
 		<!--
 			enctype="multipart/form-data": needed to send a FILE with a form
@@ -140,7 +142,7 @@
 			}}
 		>
 			<label>
-				CSV file
+				File CSV
 				<!-- accept: the file picker only offers .csv files -->
 				<input
 					bind:this={fileInput}
@@ -154,38 +156,37 @@
 			</label>
 
 			{#if fileError}
-				<p class="notice my-0 bg-red-100 text-red-800" role="alert">{fileError}</p>
+				<p class="notice notice-no my-0" role="alert">{fileError}</p>
 			{/if}
 
 			{#if rows.length > 0}
 				<!-- The summary: what will happen when you click Import -->
-				<div class="notice my-0 bg-brand-50 text-brand-900" role="status">
+				<div class="notice notice-ok my-0" role="status">
 					<p>
 						<strong>{fileName}</strong>: {rows.length}
-						{rows.length === 1 ? 'row' : 'rows'}.
+						{rows.length === 1 ? 'reglon' : 'reglonnan'}.
 					</p>
 					<ul class="mt-1 list-disc pl-5 font-normal">
 						<li>
 							<strong>{fresh.length}</strong>
-							{fresh.length === 1 ? 'member' : 'members'} will be added
+							{fresh.length === 1 ? 'persona' : 'personanan'} lo wòrdu agregá
 						</li>
 						{#if alreadyThere.length > 0}
 							<li>
-								<strong>{alreadyThere.length}</strong> on the list already (same email address or same
-								name): skipped
+								<strong>{alreadyThere.length}</strong> ta riba e lista kaba (mesun email òf mesun nòmber):
+								ta keda afó
 							</li>
 						{/if}
 						{#if problems.length > 0}
 							<li>
-								<strong>{problems.length}</strong> with a problem: not imported. Fix them in the file
-								and choose it again, or import the rest now.
+								<strong>{problems.length}</strong> ku un problema: no ta drenta. Drecha nan den e file
+								i skoh’é di nobo, òf importá e resto awor.
 							</li>
 						{/if}
 					</ul>
 					{#if unknownColumns.length > 0}
 						<p class="mt-2 font-normal">
-							{unknownColumns.length === 1 ? 'This column is' : 'These columns are'} not recognised and
-							will be left out: {unknownColumns.join(', ')}.
+							Nos no konosé e kolumna(nan) aki, i nan ta keda afó: {unknownColumns.join(', ')}.
 						</p>
 					{/if}
 				</div>
@@ -196,58 +197,58 @@
 				<button disabled={importing || fresh.length === 0}>
 					<Icon name="upload" />
 					{#if importing}
-						Importing…
+						Ta importá…
 					{:else if fresh.length > 0}
-						Import {fresh.length} {fresh.length === 1 ? 'member' : 'members'}
+						Importá {fresh.length} {fresh.length === 1 ? 'persona' : 'personanan'}
 					{:else}
-						Import
+						Importá
 					{/if}
 				</button>
 				{#if rows.length > 0 && fresh.length === 0}
-					<span class="muted">There is nothing new in this file.</span>
+					<span class="muted">No tin nada nobo den e file aki.</span>
 				{/if}
 			</div>
 		</form>
 
 		{#if rows.length > 0}
-			<section>
-				<h2 class="mb-2">Preview</h2>
+			<section class="mt-8">
+				<h2 class="mb-4">Bista previo</h2>
 				<div class="table-wrap">
 					<table class="table-stack">
 						<thead>
 							<tr>
-								<th>Row</th>
-								<th>What happens</th>
-								<th>Last name</th>
-								<th>First name</th>
-								<th>Date of birth</th>
-								<th>Phone</th>
+								<th>Reglon</th>
+								<th>Kiko ta pasa</th>
+								<th>Fam</th>
+								<th>Nòmber</th>
+								<th>Fecha di nasementu</th>
+								<th>Telefòn</th>
 								<th>Email</th>
 							</tr>
 						</thead>
 						<tbody>
 							{#each rows as row (row.row)}
 								<tr>
-									<td data-label="Row" class="tabular-nums">{row.row}</td>
+									<td data-label="Reglon" class="tabular-nums">{row.row}</td>
 									<!-- A badge with words, plus the reason: never the colour alone -->
 									<!-- data-label is short: on a phone there is little room for it -->
 									<td data-label="Status">
 										{#if row.problem}
-											<span class="badge bg-red-100 text-red-800">Not imported</span>
-											<p class="mt-1 text-red-800">{row.problem}</p>
+											<span class="pill pill-no">No ta drenta</span>
+											<p class="mt-1 text-danger">{row.problem}</p>
 										{:else if row.existing}
-											<span class="badge bg-slate-200 text-slate-800">On the list already</span>
+											<span class="pill">Riba e lista kaba</span>
 										{:else}
-											<span class="badge bg-green-100 text-green-800">Will be added</span>
+											<span class="pill pill-ok">Ta drenta</span>
 										{/if}
 									</td>
-									<td data-label="Last name">{row.values.last_name}</td>
-									<td data-label="First name">{row.values.first_name}</td>
-									<td data-label="Born" class="whitespace-nowrap tabular-nums">
+									<td data-label="Fam">{row.values.last_name}</td>
+									<td data-label="Nòmber">{row.values.first_name}</td>
+									<td data-label="Nasementu" class="whitespace-nowrap tabular-nums">
 										<!-- A date we couldn't read is shown as it is in the file -->
 										{row.problem ? row.values.birth_date : formatShortDate(row.values.birth_date)}
 									</td>
-									<td data-label="Phone" class="whitespace-nowrap">{row.values.phone}</td>
+									<td data-label="Telefòn" class="whitespace-nowrap">{row.values.phone}</td>
 									<td data-label="Email">{row.values.email}</td>
 								</tr>
 							{/each}
@@ -255,52 +256,53 @@
 					</table>
 				</div>
 				<p class="muted mt-2">
-					The other columns (address, profession, talents, …) are imported too; they are left out
-					here to keep the preview readable.
+					E otro kolumnanan (adrès, profeshon, talento, …) ta drenta tambe; nos no ta mustra nan aki
+					pa e bista previo keda fásil pa lesa.
 				</p>
 			</section>
 		{/if}
 	</div>
 
 	<section class="card text-sm">
-		<h2>How to make the file</h2>
+		<h2>Kon ta traha e file</h2>
 		<ol class="mt-2 list-decimal space-y-2 pl-5">
 			<li>
-				Put the column names in the first row, and one member in each row under it.
-				<a href="/members-example.csv" download>Download an example file</a>
+				Pone e nòmbernan di kolumna den e promé reglon, i un persona den kada reglon bou di dje.
+				<a href="/members-example.csv" download>Download un file di ehèmpel</a>
 			</li>
 			<li>
-				In Excel choose <strong>File → Save As</strong> and pick the file format
-				<strong>CSV UTF-8 (Comma delimited)</strong>. A normal Excel file (.xlsx) can't be imported.
+				Den Excel skohe <strong>File → Save As</strong> i e formato
+				<strong>CSV UTF-8 (Comma delimited)</strong>. Un file di Excel normal (.xlsx) no ta drenta.
 			</li>
 			<li>
-				Choose that file here. You see a preview first; nothing is saved until you click Import.
+				Skohe e file aki. Promé bo ta haña un bista previo; nada no ta wòrdu wardá te ora bo primi
+				Importá.
 			</li>
 		</ol>
 
-		<h3 class="mt-4">The columns</h3>
+		<h3 class="mt-4">E kolumnanan</h3>
 		<p class="muted mt-1">
-			Only a first or a last name is required. The order of the columns doesn't matter, and either
-			name works.
+			Solamente nòmber òf fam ta nesesario. E órden no ta importá, i tur dos nòmber di kolumna ta
+			bon.
 		</p>
 		<!-- dl = a list of "name: value" pairs -->
-		<dl class="mt-2 divide-y divide-slate-200">
+		<dl class="mt-2 divide-y divide-line">
 			{#each expectedColumns as column (column.field)}
 				<div class="flex flex-wrap justify-between gap-x-3 py-1.5">
-					<dt class="font-medium">{column.header}</dt>
-					<dd class="text-slate-600">{column.english}</dd>
+					<dt class="font-bold">{column.header}</dt>
+					<dd class="text-muted">{column.english}</dd>
 				</div>
 			{/each}
 		</dl>
 
-		<h3 class="mt-4">Good to know</h3>
+		<h3 class="mt-4">Bon pa sa</h3>
 		<ul class="mt-1 list-disc space-y-1 pl-5">
-			<li>Write a date of birth as day-month-year, for example 14-03-1990.</li>
+			<li>Skirbi e fecha di nasementu komo dia-luna-aña, por ehèmpel 14-03-1990.</li>
 			<li>
-				Someone with the same email address or the same first and last name as a member on the list
-				is skipped, so importing the same file twice is safe.
+				Un persona ku mesun email òf mesun nòmber i fam ku un hende riba e lista ta keda afó, pues
+				bo por importá e mesun file dos biaha sin problema.
 			</li>
-			<li>No emails are sent.</li>
+			<li>Nos no ta manda email.</li>
 		</ul>
 	</section>
 </div>

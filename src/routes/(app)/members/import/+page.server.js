@@ -26,7 +26,7 @@ async function loadExisting(supabase) {
 export const load = async ({ locals, parent }) => {
 	const { profile } = await parent();
 	if (!canManageMembers(profile)) {
-		error(403, { message: 'Only pastors and administrators can import members' });
+		error(403, { message: 'Solamente pastor i atministradó por importá hende' });
 	}
 
 	// Sent to the page so the preview can already say "on the list already"
@@ -45,18 +45,18 @@ export const actions = {
 	default: async ({ request, locals }) => {
 		// RLS refuses the insert for anyone else too; this only gives a clearer message
 		if (!(await requireMemberManager(locals.supabase))) {
-			return fail(403, { message: 'Only pastors and administrators can import members' });
+			return fail(403, { message: 'Solamente pastor i atministradó por importá hende' });
 		}
 
 		const file = (await request.formData()).get('file');
 
 		// An <input type="file"> arrives as a File object
 		if (!(file instanceof File) || file.size === 0) {
-			return fail(400, { message: 'Choose a CSV file first' });
+			return fail(400, { message: 'Promé skohe un file CSV' });
 		}
 		if (file.size > MAX_FILE_BYTES) {
 			return fail(400, {
-				message: 'This file is too big. Split it into smaller files and upload them one by one.'
+				message: 'E file ta muchu grandi. Partié den filenan mas chikí i importá nan un pa un.'
 			});
 		}
 
@@ -93,8 +93,8 @@ export const actions = {
 				return fail(400, {
 					message:
 						insertError.code === '23505'
-							? 'One of the email addresses in this file was added by someone else just now. Nothing was imported; try again.'
-							: `Nothing was imported: ${insertError.message}`
+							? 'Un otro persona a kaba di agregá un di e adrèsnan di email den e file aki. Nada no a drenta; purba di nobo.'
+							: `Nada no a drenta: ${insertError.message}`
 				});
 			}
 		}

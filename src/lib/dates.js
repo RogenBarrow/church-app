@@ -22,54 +22,210 @@ export function today() {
 	return new Intl.DateTimeFormat('en-CA', { timeZone: CHURCH_TIME_ZONE }).format(new Date());
 }
 
+// ── Papiamentu names ──
+// Browsers don't know Papiamentu dates (Intl would fall back to another
+// language), so the names are written out here.
+
+const WEEKDAYS = [
+	'Djadumingu',
+	'Djaluna',
+	'Djamars',
+	'Djárason',
+	'Djaweps',
+	'Djabièrnè',
+	'Djasabra'
+];
+
+export const WEEKDAYS_SHORT = ['Dum', 'Lun', 'Mar', 'Ras', 'Wep', 'Bièr', 'Sab'];
+
+const MONTHS = [
+	'yanüari',
+	'febrüari',
+	'mart',
+	'aprel',
+	'mei',
+	'yüni',
+	'yüli',
+	'ougùstùs',
+	'sèptèmber',
+	'òktober',
+	'novèmber',
+	'desèmber'
+];
+
+const MONTHS_SHORT = [
+	'yan',
+	'feb',
+	'mrt',
+	'apr',
+	'mei',
+	'yün',
+	'yül',
+	'oug',
+	'sèp',
+	'òkt',
+	'nov',
+	'des'
+];
+
 /**
- * "2026-11-15" → "Sun 15 Nov 2026"
+ * The parts of a calendar day. Noon UTC, read in UTC: the day can't shift.
+ * @param {string} date
+ */
+function parts(date) {
+	const d = new Date(`${date}T12:00:00Z`);
+	return {
+		weekday: d.getUTCDay(),
+		day: d.getUTCDate(),
+		month: d.getUTCMonth(),
+		year: d.getUTCFullYear()
+	};
+}
+
+/**
+ * "2026-11-15" → "Dum 15 nov 2026"
  * @param {string | null | undefined} date
  * @returns {string}
  */
 export function formatDate(date) {
 	if (!date) return '';
-	// Noon UTC on that day, formatted in UTC: the day can't shift
-	return new Intl.DateTimeFormat('en-GB', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-		timeZone: 'UTC'
-	}).format(new Date(`${date}T12:00:00Z`));
+	return `${WEEKDAYS_SHORT[parts(date).weekday]} ${formatShortDate(date)}`;
 }
 
 /**
- * "1990-03-08" → "8 Mar 1990" (no weekday: for birthdays)
+ * "2026-11-15" → "Djadumingu 15 novèmber" (for a title)
+ * @param {string | null | undefined} date
+ * @returns {string}
+ */
+export function formatLongDate(date) {
+	if (!date) return '';
+	const { weekday, day, month } = parts(date);
+	return `${WEEKDAYS[weekday]} ${day} ${MONTHS[month]}`;
+}
+
+/**
+ * "1990-03-08" → "8 mrt 1990" (no weekday: for birthdays)
  * @param {string | null | undefined} date
  * @returns {string}
  */
 export function formatShortDate(date) {
 	if (!date) return '';
-	return new Intl.DateTimeFormat('en-GB', {
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-		timeZone: 'UTC'
-	}).format(new Date(`${date}T12:00:00Z`));
+	const { day, month, year } = parts(date);
+	return `${day} ${MONTHS_SHORT[month]} ${year}`;
 }
 
 /**
- * "2026-11-15T23:00:00+00:00" → "Sun 15 Nov 2026, 19:00"
+ * "2026-11-15" → "novèmber 2026"
+ * @param {string} date
+ * @returns {string}
+ */
+export function formatMonth(date) {
+	const { month, year } = parts(date);
+	return `${MONTHS[month]} ${year}`;
+}
+
+/**
+ * "2026-11-15T23:00:00+00:00" → "Dum 15 nov 2026, 19:00"
  * @param {string | null | undefined} timestamp
  * @returns {string}
  */
 export function formatDateTime(timestamp) {
 	if (!timestamp) return '';
-	return new Intl.DateTimeFormat('en-GB', {
-		weekday: 'short',
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-		hour: '2-digit',
-		minute: '2-digit',
-		timeZone: CHURCH_TIME_ZONE
-	}).format(new Date(timestamp));
+	const [date, time] = timestampToLocalInput(timestamp).split('T');
+	return `${formatDate(date)}, ${time}`;
+}
+
+/**
+ * [0] → "Djadumingu", [1, 3, 5] → "Djaluna, Djárason, Djabièrnè",
+ * three or more days in a row → "Djaluna – Djabièrnè"
+ * @param {number[]} weekdays   0 = Sunday … 6 = Saturday
+ * @returns {string}
+ */
+export function formatWeekdays(weekdays) {
+	// Monday first, Sunday last
+	const days = [...weekdays].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+	const inARow = days.every((day, i) => i === 0 || (days[i - 1] + 1) % 7 === day);
+	if (days.length > 2 && inARow) {
+		return `${WEEKDAYS[days[0]]} – ${WEEKDAYS[days[days.length - 1]]}`;
+	}
+	return days.map((day) => WEEKDAYS[day]).join(', ');
+}
+
+/**
+ * "19:00:00", "21:30:00" → "7:00 – 9:30 PM"; "19:30", null → "7:30 PM"
+ * @param {string} startsAt
+ * @param {string | null} endsAt
+ * @returns {string}
+ */
+export function formatTimeRange(startsAt, endsAt) {
+	const clock = (/** @type {string} */ time) => {
+		const [hours, minutes] = time.split(':');
+		return {
+			text: `${Number(hours) % 12 || 12}:${minutes}`,
+			half: Number(hours) < 12 ? 'AM' : 'PM'
+		};
+	};
+	const start = clock(startsAt);
+	if (!endsAt) return `${start.text} ${start.half}`;
+	const end = clock(endsAt);
+	// AM/PM once when it is the same for both
+	return start.half === end.half
+		? `${start.text} – ${end.text} ${end.half}`
+		: `${start.text} ${start.half} – ${end.text} ${end.half}`;
+}
+
+// ── Counting with days ── (for the week of the rota and for the calendar)
+
+/**
+ * addDays("2026-11-30", 1) → "2026-12-01"
+ * @param {string} date
+ * @param {number} days
+ * @returns {string}
+ */
+export function addDays(date, days) {
+	const d = new Date(`${date}T12:00:00Z`);
+	d.setUTCDate(d.getUTCDate() + days);
+	return d.toISOString().slice(0, 10);
+}
+
+/**
+ * The Monday of the week this day is in. A week runs Monday to Sunday, so
+ * the Sunday service closes the week.
+ * @param {string} date
+ * @returns {string}
+ */
+export function startOfWeek(date) {
+	// Sunday = 0 → 6 days back; Monday = 1 → 0 days back
+	return addDays(date, -((parts(date).weekday + 6) % 7));
+}
+
+/**
+ * Seven days, starting at `date`.
+ * @param {string} date
+ * @returns {string[]}
+ */
+export function weekFrom(date) {
+	return Array.from({ length: 7 }, (_, i) => addDays(date, i));
+}
+
+/**
+ * 0 = Sunday … 6 = Saturday
+ * @param {string} date
+ * @returns {number}
+ */
+export function weekdayOf(date) {
+	return parts(date).weekday;
+}
+
+/**
+ * A date from the URL, or today when it is missing or nonsense.
+ * @param {string | null} value
+ * @returns {string}
+ */
+export function dateParam(value) {
+	return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))
+		? value
+		: today();
 }
 
 /**

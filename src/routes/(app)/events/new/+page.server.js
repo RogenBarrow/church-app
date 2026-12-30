@@ -5,7 +5,7 @@ import { localInputToTimestamp } from '$lib/dates';
 export const load = async ({ parent }) => {
 	const { profile } = await parent();
 	if (profile?.role !== 'pastor') {
-		error(403, { message: 'Only pastors can create events' });
+		error(403, { message: 'Solamente un pastor por krea un evento' });
 	}
 };
 
@@ -28,7 +28,7 @@ export const actions = {
 		};
 
 		if (typeof title !== 'string' || !title.trim() || !starts_at) {
-			return fail(400, { ...typed, message: 'A title and a start date and time are required' });
+			return fail(400, { ...typed, message: 'Yena un título, un fecha i un ora' });
 		}
 
 		const { data: event, error: insertError } = await locals.supabase

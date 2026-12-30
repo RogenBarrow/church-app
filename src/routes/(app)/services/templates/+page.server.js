@@ -9,7 +9,7 @@ export const load = async ({ locals }) => {
 		.order('title');
 
 	if (queryError) {
-		return error(500, { message: 'Could not load templates' });
+		return error(500, { message: 'No por a karga e modelonan' });
 	}
 
 	return { templates };

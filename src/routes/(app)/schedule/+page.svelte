@@ -1,61 +1,77 @@
 <script>
 	import { enhance } from '$app/forms';
-	import { formatDate } from '$lib/dates';
-	import { assignmentStatusLabels, assignmentStatusClasses } from '$lib/labels';
+	import Icon from '$lib/components/Icon.svelte';
+	import { formatLongDate } from '$lib/dates';
+	import {
+		assignmentStatusLabels,
+		assignmentStatusClasses,
+		roleLabel,
+		serviceName
+	} from '$lib/labels';
 
 	/** @type {import('./$types').PageProps} */
 	let { data, form } = $props();
 </script>
 
-<h1>My schedule</h1>
-<p class="muted">The services you are scheduled for. Let your leader know if you can make it.</p>
+<svelte:head><title>Mi orario · ARISE</title></svelte:head>
+
+<header class="page-header">
+	<div>
+		<p class="eyebrow">Ora mi ta sirbi</p>
+		<h1>Mi orario</h1>
+		<p class="lead mt-3">Laga bo lider sa si bo por.</p>
+	</div>
+</header>
 
 {#if form?.message}
-	<p class="notice bg-red-100 text-red-800" role="alert">{form.message}</p>
+	<p class="notice notice-no" role="alert">{form.message}</p>
 {/if}
 
-{#each data.services as service (service.id)}
-	<section class="card my-4">
-		<h2>
-			<a href="/services/{service.id}">
-				{formatDate(service.service_date)} · {service.theme ?? service.title}
-			</a>
-		</h2>
+<div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+	{#each data.services as service (service.id)}
+		<section class="card">
+			<h2>{formatLongDate(service.service_date)}</h2>
+			<p class="mt-1"><a href="/services/{service.id}">{serviceName(service)}</a></p>
 
-		<ul class="mt-2 divide-y divide-slate-200">
-			{#each service.service_assignments as assignment (assignment.id)}
-				<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
-					<p class="flex flex-wrap items-center gap-2">
-						<span class="font-medium">{assignment.role_name}</span>
-						<span class={['badge', assignmentStatusClasses[assignment.status]]}>
-							{assignmentStatusLabels[assignment.status]}
-						</span>
-					</p>
+			<ul class="mt-3 divide-y divide-line">
+				{#each service.service_assignments as assignment (assignment.id)}
+					<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3">
+						<p class="flex flex-wrap items-center gap-2">
+							<span class="font-bold">{roleLabel(assignment.role_name)}</span>
+							<span class={['pill', assignmentStatusClasses[assignment.status]]}>
+								{assignmentStatusLabels[assignment.status]}
+							</span>
+						</p>
 
-					<form method="POST" action="?/respond" use:enhance class="flex gap-2">
-						<input type="hidden" name="assignment_id" value={assignment.id} />
-						<!-- Still waiting for an answer → "Accept" is the filled (main) button -->
-						<button
-							name="response"
-							value="accepted"
-							disabled={assignment.status === 'accepted'}
-							class={assignment.status === 'pending' ? 'btn' : 'btn-secondary'}
-						>
-							Accept
-						</button>
-						<button
-							name="response"
-							value="declined"
-							disabled={assignment.status === 'declined'}
-							class="btn-secondary"
-						>
-							Decline
-						</button>
-					</form>
-				</li>
-			{/each}
-		</ul>
-	</section>
-{:else}
-	<p class="card muted my-4">You don't have any upcoming assignments.</p>
-{/each}
+						<form method="POST" action="?/respond" use:enhance class="flex gap-2">
+							<input type="hidden" name="assignment_id" value={assignment.id} />
+							<!-- Still waiting for an answer → "Konfirmá" is the orange (main) button -->
+							<button
+								name="response"
+								value="accepted"
+								disabled={assignment.status === 'accepted'}
+								class={assignment.status === 'pending' ? 'btn' : 'btn-secondary'}
+							>
+								<Icon name="check" /> Konfirmá
+							</button>
+							<button
+								name="response"
+								value="declined"
+								disabled={assignment.status === 'declined'}
+								class="btn-secondary"
+							>
+								Mi no por
+							</button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{:else}
+		<div class="card relative isolate overflow-hidden py-14 text-center lg:col-span-2">
+			<div class="contours" aria-hidden="true"></div>
+			<h2>Bo no tin puesto plania</h2>
+			<p class="muted mt-2">Ora un lider asigná bo, bo ta mir’é aki.</p>
+		</div>
+	{/each}
+</div>

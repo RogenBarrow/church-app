@@ -8,12 +8,12 @@ export const actions = {
 		const values = readMemberFields(await request.formData());
 
 		if (!values.first_name) {
-			return fail(400, { message: 'Please fill in your first name' });
+			return fail(400, { message: 'Yena bo nòmber' });
 		}
 
 		const { user } = await locals.safeGetSession();
 		if (!user) {
-			return fail(401, { message: 'user is not present' });
+			return fail(401, { message: 'Drenta di nobo' });
 		}
 		const { error } = await locals.supabase.from('profiles').update(values).eq('id', user.id);
 		if (error) {

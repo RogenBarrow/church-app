@@ -32,7 +32,7 @@ export const actions = {
 			!assignment_id ||
 			(response !== 'accepted' && response !== 'declined')
 		) {
-			return fail(400, { message: 'The input is invalid' });
+			return fail(400, { message: 'E kontesta no ta bálido' });
 		}
 
 		const { data: updated, error: updateError } = await locals.supabase
@@ -46,7 +46,7 @@ export const actions = {
 		}
 
 		if (updated.length === 0) {
-			return fail(403, { message: 'You can only answer your own assignments' });
+			return fail(403, { message: 'Bo por kontestá solamente riba bo propio puesto' });
 		}
 
 		return { success: true };

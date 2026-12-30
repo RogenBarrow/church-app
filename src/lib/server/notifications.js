@@ -9,10 +9,11 @@
 // applies as always: a team leader can only email the people they are
 // allowed to see anyway.
 //
-// Both return a short sentence for the page ("Ana Example got an email."),
+// Both return a short sentence for the page ("Ana Example a haña un email."),
 // or '' when there was nobody to email.
 
 import { formatDate, today } from '$lib/dates';
+import { roleLabel, serviceName } from '$lib/labels';
 import { emailHtml, escapeHtml, sendEmail } from '$lib/server/email';
 
 /**
@@ -46,12 +47,12 @@ function isUpcoming(service) {
 }
 
 /**
- * "Keys", "Keys and Vocals", "Keys, Vocals and Drums"
+ * "Keys", "Keys i Vocals", "Keys, Vocals i Drums"
  * @param {string[]} items
  */
 function listInWords(items) {
 	if (items.length <= 1) return items.join('');
-	return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+	return `${items.slice(0, -1).join(', ')} i ${items[items.length - 1]}`;
 }
 
 /**
@@ -65,7 +66,7 @@ function positionsPerPerson(assignments) {
 	const positions = new Map();
 	for (const { profile_id, role_name } of assignments) {
 		if (!profile_id) continue;
-		positions.set(profile_id, [...(positions.get(profile_id) ?? []), role_name]);
+		positions.set(profile_id, [...(positions.get(profile_id) ?? []), roleLabel(role_name)]);
 	}
 	return positions;
 }
@@ -106,10 +107,10 @@ async function sendToAll(people, writeEmail) {
 
 	/** @type {string[]} */
 	const sentences = [];
-	if (sent.length === 1) sentences.push(`${sent[0]} got an email.`);
-	if (sent.length > 1) sentences.push(`${sent.length} people got an email.`);
+	if (sent.length === 1) sentences.push(`${sent[0]} a haña un email.`);
+	if (sent.length > 1) sentences.push(`${sent.length} persona a haña un email.`);
 	if (failed.length > 0) {
-		sentences.push(`The email to ${listInWords(failed.map(String))} could not be sent.`);
+		sentences.push(`No por a manda e email na ${listInWords(failed.map(String))}.`);
 	}
 	return sentences.join(' ');
 }
@@ -143,36 +144,32 @@ export async function notifyAssigned(supabase, origin, { serviceId, assignments,
 	if (!isUpcoming(service)) return '';
 
 	const people = (await findPeople(supabase, [...positions.keys()])).filter((p) => p.email);
-	const name = service.theme ?? service.title;
+	const name = serviceName(service);
 	const date = formatDate(service.service_date);
 
 	return sendToAll(people, (person) => {
 		const roles = listInWords(positions.get(person.id) ?? []);
-		const greeting = `Hi ${person.full_name ?? 'there'},`;
-		const news = `You are scheduled for ${roles} on ${date} (${name}).`;
+		const greeting = `Bon dia ${person.full_name ?? ''},`;
+		const news = `Nos a asigná bo pa ${roles} riba ${date} (${name}).`;
 		// Someone without a login can't answer in the app
-		const ask = person.has_account
-			? 'Please let us know if you can make it.'
-			: "Let your team leader know if you can't make it.";
+		const ask = person.has_account ? 'Laga nos sa si bo por.' : 'Laga bo lider sa si bo no por.';
 
 		return {
 			to: /** @type {string} */ (person.email),
 			toName: person.full_name,
-			subject: `You are scheduled: ${roles} on ${date}`,
+			subject: `Bo ta sirbi: ${roles} riba ${date}`,
 			category: 'assignment',
-			text: [greeting, news, ask, person.has_account ? `Accept or decline: ${origin}/schedule` : '']
+			text: [greeting, news, ask, person.has_account ? `Kontestá aki: ${origin}/schedule` : '']
 				.filter(Boolean)
 				.join('\n\n'),
 			html: emailHtml({
-				title: 'You are scheduled',
+				title: 'Bo ta sirbi',
 				paragraphs: [
 					escapeHtml(greeting),
-					`You are scheduled for <strong>${escapeHtml(roles)}</strong> on <strong>${escapeHtml(date)}</strong> (${escapeHtml(name)}).`,
+					`Nos a asigná bo pa <strong>${escapeHtml(roles)}</strong> riba <strong>${escapeHtml(date)}</strong> (${escapeHtml(name)}).`,
 					escapeHtml(ask)
 				],
-				button: person.has_account
-					? { label: 'Accept or decline', url: `${origin}/schedule` }
-					: null
+				button: person.has_account ? { label: 'Kontestá', url: `${origin}/schedule` } : null
 			})
 		};
 	});
@@ -239,39 +236,39 @@ export async function notifyProgram(supabase, origin, { serviceId, groups, whole
 	const positions = positionsPerPerson(service.service_assignments);
 
 	const people = (await findPeople(supabase, [...recipientIds])).filter((p) => p.email);
-	const name = service.theme ?? service.title;
+	const name = serviceName(service);
 	const date = formatDate(service.service_date);
 	const startsAt = service.program_starts_at.slice(0, 5); // "08:30:00" → "08:30"
 
 	return sendToAll(people, (person) => {
 		// Empty for a team member who isn't scheduled this time
 		const roles = listInWords(positions.get(person.id) ?? []);
-		const greeting = `Hi ${person.full_name ?? 'there'},`;
-		const news = `The program for ${date} (${name}) is approved. It starts at ${startsAt}.`;
-		const yours = roles ? `You are on it for: ${roles}.` : '';
+		const greeting = `Bon dia ${person.full_name ?? ''},`;
+		const news = `E programa pa ${date} (${name}) ta kla. E ta kuminsá ${startsAt}.`;
+		const yours = roles ? `Bo ta sirbi komo: ${roles}.` : '';
 
 		return {
 			to: /** @type {string} */ (person.email),
 			toName: person.full_name,
-			subject: `The program for ${date} is final`,
+			subject: `E programa pa ${date} ta kla`,
 			category: 'service-program',
 			text: [
 				greeting,
 				news,
 				yours,
-				person.has_account ? `See the program: ${origin}/services/${service.id}` : ''
+				person.has_account ? `Mira e programa: ${origin}/services/${service.id}` : ''
 			]
 				.filter(Boolean)
 				.join('\n\n'),
 			html: emailHtml({
-				title: 'The program is final',
+				title: 'E programa ta kla',
 				paragraphs: [
 					escapeHtml(greeting),
-					`The program for <strong>${escapeHtml(date)}</strong> (${escapeHtml(name)}) is approved. It starts at ${escapeHtml(startsAt)}.`,
-					...(roles ? [`You are on it for: <strong>${escapeHtml(roles)}</strong>.`] : [])
+					`E programa pa <strong>${escapeHtml(date)}</strong> (${escapeHtml(name)}) ta kla. E ta kuminsá ${escapeHtml(startsAt)}.`,
+					...(roles ? [`Bo ta sirbi komo: <strong>${escapeHtml(roles)}</strong>.`] : [])
 				],
 				button: person.has_account
-					? { label: 'See the program', url: `${origin}/services/${service.id}` }
+					? { label: 'Mira e programa', url: `${origin}/services/${service.id}` }
 					: null
 			})
 		};

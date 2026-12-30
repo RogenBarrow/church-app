@@ -7,32 +7,35 @@
 	let { data, form } = $props();
 </script>
 
-<a href="/members" class="back-link"><Icon name="chevron-left" /> Members</a>
+<svelte:head><title>Agregá persona · ARISE</title></svelte:head>
 
-<h1>Add member</h1>
-<p class="muted mt-1 max-w-prose">
-	Only a name is required. A member doesn't need an email address or a login to be on the list, in a
-	team, or on a service program.
+<a href="/members" class="back-link"><Icon name="chevron-left" /> Hendenan</a>
+
+<p class="eyebrow">Hendenan</p>
+<h1>Agregá persona</h1>
+<p class="lead mt-3">
+	Solamente un nòmber ta nesesario. Un persona no mester di email ni login pa ta riba e lista, den
+	un departamento òf riba un programa.
 </p>
 
 {#if form?.message}
-	<p class="notice bg-red-100 text-red-800" role="alert">{form.message}</p>
+	<p class="notice notice-no" role="alert">{form.message}</p>
 {/if}
 
-<form method="POST" use:enhance class="card form-grid my-4">
+<form method="POST" use:enhance class="card form-grid mt-7">
 	<!-- form.values: what was typed, sent back by the action when it fails -->
 	<MemberFieldInputs values={form?.values ?? {}} withEmail />
 
 	{#if data.canInvite}
 		<label class="col-span-full flex items-center gap-2">
 			<input type="checkbox" name="invite" />
-			Send an invitation email, so they can log in
+			Manda un invitashon pa email, pa e persona por drenta
 		</label>
 	{:else}
 		<p class="muted">
-			Invitations are not set up on this server yet, so this adds the member without a login.
+			Invitashon no ta konfigurá riba e server aki ainda, pues e persona ta wòrdu agregá sin login.
 		</p>
 	{/if}
 
-	<button class="btn mt-1">Add member</button>
+	<button class="btn mt-1">Agregá persona</button>
 </form>

@@ -2,6 +2,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import logo from '$lib/assets/arise-logo.png';
+	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import { canManageMembers } from '$lib/roles';
 
@@ -10,28 +11,52 @@
 
 	let isPastor = $derived(data.profile?.role === 'pastor');
 	let isLeader = $derived(data.ledTeamIds.length > 0);
+	let name = $derived(data.profile?.full_name ?? data.user?.email ?? '');
 
-	// The links this user gets. A list (instead of seven <a> tags) so each
-	// link is written once and they all get exactly the same styling.
-	let links = $derived(
+	// The main screens. A wide screen shows them in the header.
+	let mainLinks = $derived(
 		[
-			{ href: '/', label: 'Home', show: true },
-			{ href: '/services', label: 'Services', show: true },
-			{ href: '/schedule', label: 'My schedule', show: true },
-			{ href: '/availability', label: 'My availability', show: true },
-			{ href: '/events', label: 'Events', show: true },
-			{ href: '/teams', label: 'Teams', show: isPastor || isLeader },
-			{ href: '/members', label: 'Members', show: canManageMembers(data.profile) || isLeader }
+			{ href: '/', label: 'Inisio', icon: 'home', show: true },
+			{ href: '/rota', label: 'Rol di sirbishi', icon: 'rota', show: true },
+			{ href: '/calendar', label: 'Kalender', icon: 'calendar', show: true },
+			{ href: '/teams', label: 'Departamentonan', icon: 'users', show: isPastor || isLeader },
+			{
+				href: '/members',
+				label: 'Hendenan',
+				icon: 'user',
+				show: canManageMembers(data.profile) || isLeader
+			},
+			{ href: '/identity', label: 'Identidat', icon: 'crown', show: true }
 		].filter((link) => link.show)
 	);
 
-	// On a phone the links are folded away behind a "Menu" button.
-	// On a wide screen (lg: 1024px and up) they are always visible and this is ignored.
-	let menuOpen = $state(false);
+	// What is about YOU, and the detail screens: behind your name.
+	const myLinks = [
+		{ href: '/schedule', label: 'Mi orario', icon: 'check' },
+		{ href: '/availability', label: 'Mi disponibilidat', icon: 'x' },
+		{ href: '/services', label: 'Programanan', icon: 'rota' },
+		{ href: '/events', label: 'Eventonan', icon: 'calendar' },
+		{ href: '/profile', label: 'Mi perfil', icon: 'user' }
+	];
 
-	// After following a link the menu closes again
+	// The bar at the bottom of a phone: the four screens used most; the
+	// rest is behind "Mas".
+	const barLinks = [
+		{ href: '/', label: 'Inisio', icon: 'home' },
+		{ href: '/rota', label: 'Rol', icon: 'rota' },
+		{ href: '/calendar', label: 'Kalender', icon: 'calendar' },
+		{ href: '/schedule', label: 'Mi orario', icon: 'check' }
+	];
+
+	/** @type {HTMLDetailsElement | undefined} */
+	let accountMenu = $state();
+	/** @type {HTMLDialogElement | undefined} */
+	let moreMenu = $state();
+
+	// After following a link both menus close again
 	afterNavigate(() => {
-		menuOpen = false;
+		if (accountMenu) accountMenu.open = false;
+		moreMenu?.close();
 	});
 
 	/**
@@ -44,79 +69,155 @@
 	}
 </script>
 
-<!-- The first thing a keyboard user reaches with Tab: skips the menu -->
-<a href="#main" class="skip-link">Skip to content</a>
+<!-- Clicking anywhere next to the open account menu closes it -->
+<svelte:window
+	onclick={(event) => {
+		if (accountMenu?.open && !accountMenu.contains(/** @type {Node} */ (event.target))) {
+			accountMenu.open = false;
+		}
+	}}
+/>
 
-<!-- The blue line along the top is the brand blue -->
-<header class="border-t-4 border-b border-t-brand-500 border-b-slate-200 bg-white print:hidden">
-	<!-- No max-width: the app uses the whole width of the screen.
-	     The space at the sides grows with the screen: px-4 → sm:px-6 → lg:px-8. -->
-	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
+<!-- One row in the account menu and in the "Mas" menu. A snippet is a piece
+     of HTML you can use more than once. -->
+{#snippet menuLink(/** @type {{ href: string, label: string, icon: string }} */ link)}
+	<a
+		href={link.href}
+		aria-current={isActive(link.href) ? 'page' : undefined}
+		class={[
+			'flex min-h-11 items-center gap-3 rounded-lg px-3 font-bold hover:bg-surface-2',
+			isActive(link.href) ? 'bg-surface-2 text-accent-ink' : 'text-ink'
+		]}
+	>
+		<Icon name={link.icon} />
+		{link.label}
+	</a>
+{/snippet}
+
+{#snippet logout()}
+	<form action="/logout" method="POST" class="mt-2 border-t border-line pt-2">
+		<button class="btn-quiet w-full">Sali</button>
+	</form>
+{/snippet}
+
+<!-- The first thing a keyboard user reaches with Tab: skips the menu -->
+<a href="#main" class="skip-link">Bai na e kontenido</a>
+
+<!-- sticky: the bar stays at the top while you scroll, and the page shines
+     through it a little (92% + blur) -->
+<header class="sticky top-0 z-30 border-b border-line bg-surface/92 backdrop-blur-md print:hidden">
+	<div class="mx-auto flex h-18 max-w-(--page-max) items-center gap-6 px-5 lg:px-8">
 		<a href="/" class="shrink-0 rounded-md">
-			<img src={logo} alt="ARISE, to the home page" width="101" height="36" class="h-9 w-auto" />
+			<img
+				src={logo}
+				alt="ARISE, bai na inisio"
+				width="83"
+				height="30"
+				class="logo h-[30px] w-auto"
+			/>
 		</a>
 
-		<!-- aria-expanded tells a screen reader whether the menu is open -->
-		<button
-			type="button"
-			class="btn-secondary ml-auto lg:hidden"
-			aria-expanded={menuOpen}
-			aria-controls="main-menu"
-			onclick={() => (menuOpen = !menuOpen)}
-		>
-			<Icon name={menuOpen ? 'x' : 'menu'} />
-			Menu
-		</button>
-
-		<!-- Phone: a column under the logo, only when open. Wide screen: one row, always. -->
-		<div
-			id="main-menu"
-			class={[
-				menuOpen ? 'flex' : 'hidden',
-				'w-full flex-col gap-2 pb-2 lg:flex lg:w-auto lg:flex-1 lg:flex-row lg:items-center lg:gap-6 lg:pb-0'
-			]}
-		>
-			<nav class="flex flex-col gap-1 lg:flex-row lg:items-center" aria-label="Main">
-				{#each links as link (link.href)}
-					<!-- aria-current tells screen readers which page this is;
-					     the orange underline tells everyone else -->
-					<a
-						href={link.href}
-						aria-current={isActive(link.href) ? 'page' : undefined}
-						class={[
-							'rounded-md border-b-2 px-3 py-2.5 text-sm font-medium transition-colors lg:px-2.5 lg:py-1.5',
-							isActive(link.href)
-								? 'border-accent-500 bg-brand-50 font-semibold text-brand-900'
-								: 'border-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-950'
-						]}
-					>
-						{link.label}
-					</a>
-				{/each}
-			</nav>
-
-			<!-- Profile and logout: apart from the menu links (a line on a phone, the far right on a wide screen) -->
-			<div
-				class="flex items-center justify-between gap-3 border-t border-slate-200 pt-2 text-sm lg:ml-auto lg:border-0 lg:pt-0"
-			>
+		<!-- Wide screen: the main screens, the active one with the orange line -->
+		<nav class="hidden h-full items-stretch gap-1 lg:flex" aria-label="Menú prinsipal">
+			{#each mainLinks as link (link.href)}
 				<a
-					href="/profile"
-					aria-current={isActive('/profile') ? 'page' : undefined}
+					href={link.href}
+					aria-current={isActive(link.href) ? 'page' : undefined}
 					class={[
-						'rounded-md px-3 py-2.5 font-medium transition-colors hover:bg-slate-100 lg:px-2.5 lg:py-1.5',
-						isActive('/profile') ? 'bg-brand-50 text-brand-900' : 'text-slate-700'
+						'flex items-center border-y-3 border-t-transparent px-2.5 text-[0.92rem] font-bold whitespace-nowrap transition-colors xl:px-3.5',
+						isActive(link.href)
+							? 'border-b-orange text-brand-ink'
+							: 'border-b-transparent text-muted hover:text-brand-ink'
 					]}
 				>
-					{data.profile?.full_name ?? data.user?.email}
+					{link.label}
 				</a>
-				<form action="/logout" method="POST">
-					<button class="btn-secondary">Logout</button>
-				</form>
+			{/each}
+		</nav>
+
+		<!-- <details> opens and closes by itself, also with the keyboard -->
+		<details bind:this={accountMenu} class="relative ml-auto hidden lg:block">
+			<summary
+				class="flex min-h-11 list-none items-center gap-2.5 rounded-full border-[1.5px] border-line py-1 pr-4 pl-1 font-bold hover:border-brand-ink"
+			>
+				<Avatar {name} />
+				<span class="max-w-40 truncate">{name}</span>
+			</summary>
+			<div
+				class="absolute right-0 z-10 mt-2 w-64 rounded-xl border border-line bg-surface p-2 shadow-(--shadow)"
+			>
+				{#each myLinks as link (link.href)}
+					{@render menuLink(link)}
+				{/each}
+				{@render logout()}
 			</div>
-		</div>
+		</details>
+
+		<a href="/profile" class="ml-auto rounded-full lg:hidden" aria-label="Mi perfil">
+			<Avatar {name} class="size-11 text-sm" />
+		</a>
 	</div>
 </header>
 
-<main id="main" class="px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:p-0">
+<!-- pb-28: room at the bottom of a phone, so the bar never covers the last lines -->
+<main
+	id="main"
+	class="mx-auto max-w-(--page-max) px-5 pt-8 pb-28 lg:px-8 lg:pt-12 lg:pb-20 print:max-w-none print:p-0"
+>
 	{@render children()}
 </main>
+
+<!-- The bar at the bottom, on a phone and a tablet.
+     env(safe-area-inset-bottom): stay above the line at the bottom of an iPhone. -->
+<nav
+	aria-label="Menú"
+	class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden"
+>
+	{#each barLinks as link (link.href)}
+		<a
+			href={link.href}
+			aria-current={isActive(link.href) ? 'page' : undefined}
+			class={[
+				'flex min-h-16 flex-col items-center justify-center gap-0.5 border-t-3 text-[0.7rem] font-bold',
+				isActive(link.href) ? 'border-orange text-brand-ink' : 'border-transparent text-muted'
+			]}
+		>
+			<Icon name={link.icon} class="text-xl" />
+			{link.label}
+		</a>
+	{/each}
+	<button
+		type="button"
+		class="flex min-h-16 flex-col items-center justify-center gap-0.5 border-t-3 border-transparent text-[0.7rem] font-bold text-muted"
+		aria-haspopup="dialog"
+		onclick={() => moreMenu?.showModal()}
+	>
+		<Icon name="menu" class="text-xl" />
+		Mas
+	</button>
+</nav>
+
+<!-- "Mas": everything, in a pop-up -->
+<dialog
+	bind:this={moreMenu}
+	class="dialog"
+	aria-label="Menú"
+	onclick={(event) => {
+		if (event.target === moreMenu) moreMenu?.close();
+	}}
+>
+	<nav class="p-3" aria-label="Tur pantaya">
+		{#each mainLinks as link (link.href)}
+			{@render menuLink(link)}
+		{/each}
+		<div class="mt-2 border-t border-line pt-2">
+			{#each myLinks as link (link.href)}
+				{@render menuLink(link)}
+			{/each}
+		</div>
+		{@render logout()}
+		<button type="button" class="btn-secondary mt-2 w-full" onclick={() => moreMenu?.close()}>
+			Sera
+		</button>
+	</nav>
+</dialog>

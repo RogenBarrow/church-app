@@ -14,7 +14,7 @@
 </script>
 
 {#each editableMemberFields as field (field.name)}
-	<label class="flex flex-col">
+	<label>
 		{field.label}
 		{#if field.type === 'textarea'}
 			<textarea name={field.name} rows="2" value={values[field.name] ?? ''}></textarea>
@@ -25,8 +25,8 @@
 
 	<!-- Email comes right after the phone number, like on the sheet -->
 	{#if withEmail && field.name === 'phone'}
-		<label class="flex flex-col">
-			Email address
+		<label>
+			Adrès di email
 			<input type="email" name="email" value={values.email ?? ''} />
 		</label>
 	{/if}

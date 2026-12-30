@@ -8,18 +8,21 @@
 	let { data, form } = $props();
 </script>
 
-<h1>My profile</h1>
+<svelte:head><title>Mi perfil · ARISE</title></svelte:head>
+
+<p class="eyebrow">Mi datonan</p>
+<h1>Mi perfil</h1>
 
 {#if page.url.searchParams.has('welcome')}
-	<p class="notice bg-green-100 text-green-800">
-		<Icon name="check" /> Your password is saved. Please check your details below.
+	<p class="notice notice-ok">
+		<Icon name="check" /> Bo kontraseña ta wardá. Kontrolá bo datonan aki bou.
 	</p>
 {/if}
 
 <!-- reset: false → after saving, the inputs keep what was typed -->
 <form
 	method="POST"
-	class="card form-grid my-4"
+	class="card form-grid mt-7"
 	use:enhance={() =>
 		async ({ update }) =>
 			update({ reset: false })}
@@ -28,21 +31,19 @@
 
 	<!-- The login email: shown, but not changed here -->
 	<label>
-		Email address
+		Adrès di email
 		<input type="email" value={data.profile?.email ?? data.user?.email ?? ''} disabled />
-		<span class="muted font-normal">This is your login. It can't be changed here.</span>
+		<span class="muted font-normal">Ku esaki bo ta drenta. Bo no por kambi’é aki.</span>
 	</label>
 
 	<!-- The result appears right next to the button that was clicked -->
-	<div class="mt-1 flex flex-wrap items-center gap-3">
-		<button class="btn">Save</button>
+	<div class="mt-1 flex flex-wrap items-center gap-4">
+		<button class="btn">Warda</button>
 		{#if form?.success}
-			<p class="text-sm font-medium text-green-800" role="status">
-				<Icon name="check" /> Saved
-			</p>
+			<p class="font-bold text-ok" role="status"><Icon name="check" /> Wardá</p>
 		{/if}
 		{#if form?.message}
-			<p class="text-sm font-medium text-red-700" role="alert">{form.message}</p>
+			<p class="font-semibold text-danger" role="alert">{form.message}</p>
 		{/if}
 	</div>
 </form>

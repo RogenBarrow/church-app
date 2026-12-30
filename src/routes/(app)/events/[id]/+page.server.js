@@ -29,7 +29,7 @@ export const load = async ({ locals, params, parent }) => {
 	]);
 
 	if (eventResult.error || !eventResult.data) {
-		error(404, { message: 'Event not found' });
+		error(404, { message: 'No a haña e evento' });
 	}
 
 	const counts = (countsResult.data ?? []).find(
@@ -65,11 +65,11 @@ export const actions = {
 		const guests = Number(formdata.get('guests') ?? 0);
 
 		if (status !== 'going' && status !== 'maybe' && status !== 'not_going') {
-			return fail(400, { message: "Pick Going, Maybe or Can't go" });
+			return fail(400, { message: 'Skohe un kontesta' });
 		}
 
 		if (!Number.isInteger(guests) || guests < 0 || guests > 20) {
-			return fail(400, { message: 'Guests must be a number from 0 to 20' });
+			return fail(400, { message: 'E kantidat di bishita mester ta entre 0 i 20' });
 		}
 
 		// upsert = insert, or update if a row with this key already exists.
@@ -98,7 +98,7 @@ export const actions = {
 		const starts_at = localInputToTimestamp(formdata.get('starts_at'));
 
 		if (typeof title !== 'string' || !title.trim() || !starts_at) {
-			return fail(400, { message: 'A title and a start date and time are required' });
+			return fail(400, { message: 'Yena un título, un fecha i un ora' });
 		}
 
 		const { data: updated, error: updateError } = await locals.supabase
@@ -117,7 +117,7 @@ export const actions = {
 		}
 
 		if (updated.length === 0) {
-			return fail(403, { message: 'Only pastors can edit events' });
+			return fail(403, { message: 'Solamente un pastor por editá un evento' });
 		}
 
 		return { success: true };
@@ -135,7 +135,7 @@ export const actions = {
 		}
 
 		if (deleted.length === 0) {
-			return fail(403, { message: 'Only pastors can delete events' });
+			return fail(403, { message: 'Solamente un pastor por kita un evento' });
 		}
 
 		redirect(303, '/events?deleted=1');

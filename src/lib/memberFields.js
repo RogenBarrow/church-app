@@ -6,24 +6,24 @@
 /**
  * @typedef {Object} MemberField
  * @property {string} name      the column in `profiles`
- * @property {string} label     English label (the Papiamentu header is in the comment)
+ * @property {string} label     the label on the screen (the header of the Excel sheet is in the comment)
  * @property {'text' | 'date' | 'tel' | 'textarea'} type   which input to show
  * @property {boolean} [readonly]   shown, never edited through a form
  */
 
 /** @type {MemberField[]} */
 export const memberFields = [
-	{ name: 'last_name', label: 'Last name', type: 'text' }, // Fam
-	{ name: 'first_name', label: 'First name', type: 'text' }, // Nòmber
-	{ name: 'birth_date', label: 'Date of birth', type: 'date' }, // Fecha di nasementu
-	{ name: 'address', label: 'Address', type: 'text' }, // Adres
-	{ name: 'neighborhood', label: 'Neighbourhood', type: 'text' }, // Bario
-	{ name: 'phone', label: 'Phone number', type: 'tel' }, // Number di telefòn
-	{ name: 'email', label: 'Email address', type: 'text', readonly: true }, // Email adress
-	{ name: 'profession', label: 'Profession / Study', type: 'text' }, // Profeshon / Estudio
-	{ name: 'talents', label: 'Talents and skills', type: 'textarea' }, // Talento i Abilidatnan
-	{ name: 'church_role', label: 'Current role in church', type: 'text' }, // Okupashon aktual den iglesia
-	{ name: 'serve_interest', label: 'Would like to serve in', type: 'textarea' } // Tin deseo di sirbi den un area den iglesia
+	{ name: 'last_name', label: 'Fam', type: 'text' }, // Fam
+	{ name: 'first_name', label: 'Nòmber', type: 'text' }, // Nòmber
+	{ name: 'birth_date', label: 'Fecha di nasementu', type: 'date' }, // Fecha di nasementu
+	{ name: 'address', label: 'Adrès', type: 'text' }, // Adres
+	{ name: 'neighborhood', label: 'Bario', type: 'text' }, // Bario
+	{ name: 'phone', label: 'Telefòn', type: 'tel' }, // Number di telefòn
+	{ name: 'email', label: 'Adrès di email', type: 'text', readonly: true }, // Email adress
+	{ name: 'profession', label: 'Profeshon / Estudio', type: 'text' }, // Profeshon / Estudio
+	{ name: 'talents', label: 'Talento i abilidat', type: 'textarea' }, // Talento i Abilidatnan
+	{ name: 'church_role', label: 'Okupashon den iglesia', type: 'text' }, // Okupashon aktual den iglesia
+	{ name: 'serve_interest', label: 'Ke sirbi den', type: 'textarea' } // Tin deseo di sirbi den un area den iglesia
 ];
 
 /** The fields a form may change (email is a copy of the login email) */

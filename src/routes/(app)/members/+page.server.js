@@ -3,6 +3,7 @@ import { roleLabels } from '$lib/labels';
 import { canManageMembers } from '$lib/roles';
 import { memberColumns, memberFields } from '$lib/memberFields';
 import { canInvite } from '$lib/server/invite';
+import { addDays, today } from '$lib/dates';
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ locals, url, parent }) => {
@@ -13,7 +14,7 @@ export const load = async ({ locals, url, parent }) => {
 	// Layer 1: the page guard. (Layer 2 is RLS: even without this check a
 	// plain member would only ever get their own profile back.)
 	if (!canManage && ledTeamIds.length === 0) {
-		error(403, { message: 'Only pastors, administrators and team leaders can see the members' });
+		error(403, { message: 'Solamente pastor, atministradó i lider por mira e lista di hende' });
 	}
 
 	// The filters live in the URL (?q=ana&role=member&team=…), not in component
@@ -48,14 +49,28 @@ export const load = async ({ locals, url, parent }) => {
 		query = query.eq('team_members.team_id', team);
 	}
 
-	const [membersResult, teamsResult, membershipsResult] = await Promise.all([
+	// Who may read other people's blockout dates (RLS): pastors and leaders.
+	// An administrator can't, so for them the column would be wrong: leave it out.
+	const seesAvailability = profile?.role === 'pastor' || ledTeamIds.length > 0;
+
+	const [membersResult, teamsResult, membershipsResult, blocksResult] = await Promise.all([
 		query,
 		locals.supabase.from('teams').select('id, name').order('name'),
 		// Who is in which team, to show the team names in the table
-		locals.supabase.from('team_members').select('team_id, profile_id, is_leader')
+		locals.supabase.from('team_members').select('team_id, profile_id, is_leader'),
+		// Blockout dates of the coming four weeks, the first one first
+		seesAvailability
+			? locals.supabase
+					.from('availability_blocks')
+					.select('profile_id, starts_on, ends_on')
+					.gte('ends_on', today())
+					.lte('starts_on', addDays(today(), 28))
+					.order('starts_on')
+			: Promise.resolve({ data: [], error: null })
 	]);
 
-	const queryError = membersResult.error ?? teamsResult.error ?? membershipsResult.error;
+	const queryError =
+		membersResult.error ?? teamsResult.error ?? membershipsResult.error ?? blocksResult.error;
 	if (queryError) {
 		error(500, { message: queryError.message });
 	}
@@ -76,6 +91,8 @@ export const load = async ({ locals, url, parent }) => {
 		details: /** @type {Record<string, string | null>} */ (
 			Object.fromEntries(memberFields.map((field) => [field.name, member[field.name] ?? null]))
 		),
+		// Their next blockout date, if they have one soon
+		away: blocksResult.data?.find((b) => b.profile_id === member.id) ?? null,
 		teams: (membershipsResult.data ?? [])
 			.filter((tm) => tm.profile_id === member.id)
 			.map((tm) => ({
@@ -88,6 +105,7 @@ export const load = async ({ locals, url, parent }) => {
 	return {
 		members,
 		teams,
+		seesAvailability,
 		filters: { q, role, team },
 		// For the "Add member" pop-up: show the "send an invitation" tick box
 		// only if this server can send one (and only to someone who may add members)

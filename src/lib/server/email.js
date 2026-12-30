@@ -47,7 +47,7 @@ export function escapeHtml(text) {
  *
  * Email programs understand far less CSS than a browser: no stylesheet, no
  * classes. So every element carries its own style="…", and the colours of
- * the brand are written out (navy #002E53, blue #0F92DC).
+ * the brand are written out (navy #002E53, orange #FF6F0D).
  *
  * `paragraphs` may contain HTML (<strong>), so anything typed by people
  * must go through escapeHtml first.
@@ -65,21 +65,21 @@ export function emailHtml({ title, paragraphs, button }) {
 
 	const link = button
 		? `<p style="margin:22px 0 6px">
-				<a href="${escapeHtml(button.url)}" style="display:inline-block;background:#002E53;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:11px 20px;border-radius:6px">${escapeHtml(button.label)}</a>
+				<a href="${escapeHtml(button.url)}" style="display:inline-block;background:#FF6F0D;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;padding:11px 20px;border-radius:12px">${escapeHtml(button.label)}</a>
 			</p>`
 		: '';
 
 	return `<!doctype html>
-<html lang="en">
-	<body style="margin:0;padding:24px 12px;background:#f1f5f9;font-family:'Avenir Next',Avenir,'Segoe UI',Helvetica,Arial,sans-serif">
-		<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:10px;border-top:4px solid #0F92DC;padding:26px 24px">
+<html lang="pap">
+	<body style="margin:0;padding:24px 12px;background:#f6f5f2;font-family:'Avenir Next',Avenir,'Segoe UI',Helvetica,Arial,sans-serif">
+		<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:10px;border-top:4px solid #FF6F0D;padding:26px 24px">
 			<p style="margin:0 0 18px;font-size:13px;font-weight:bold;letter-spacing:2px;color:#002E53">ARISE</p>
 			<h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#002E53">${escapeHtml(title)}</h1>
 			${body}
 			${link}
 		</div>
 		<p style="max-width:520px;margin:14px auto 0;font-size:12px;line-height:1.5;color:#64748b;text-align:center">
-			You get this email because you are on a service program of ARISE.
+			Bo ta haña e email aki pasobra bo ta parti di un departamento òf un programa di ARISE.
 		</p>
 	</body>
 </html>`;

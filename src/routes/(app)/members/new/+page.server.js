@@ -7,7 +7,7 @@ import { canInvite, inviteMember, requireMemberManager } from '$lib/server/invit
 export const load = async ({ parent }) => {
 	const { profile } = await parent();
 	if (!canManageMembers(profile)) {
-		error(403, { message: 'Only pastors and administrators can add members' });
+		error(403, { message: 'Solamente pastor i atministradó por agregá hende' });
 	}
 
 	// Show the "send an invitation" tick box only if this server can send one
@@ -23,19 +23,19 @@ export const actions = {
 
 		// On every error the typed values go back, so the form isn't emptied
 		if (!values.first_name && !values.last_name) {
-			return fail(400, { values, message: 'Fill in at least a first or a last name' });
+			return fail(400, { values, message: 'Yena por lo ménos un nòmber òf un fam' });
 		}
 		if (values.email && !looksLikeEmail(values.email)) {
-			return fail(400, { values, message: 'That email address does not look right' });
+			return fail(400, { values, message: 'E adrès di email no ta korekto' });
 		}
 		if (wantsInvite && !values.email) {
-			return fail(400, { values, message: 'An invitation needs an email address' });
+			return fail(400, { values, message: 'Pa un invitashon mester un adrès di email' });
 		}
 
 		// The invitation uses the secret key, which skips RLS, so the caller is
 		// checked here. (The insert below is protected by RLS on its own.)
 		if (wantsInvite && !(await requireMemberManager(locals.supabase))) {
-			return fail(403, { values, message: 'Only pastors and administrators can invite members' });
+			return fail(403, { values, message: 'Solamente pastor i atministradó por invitá hende' });
 		}
 
 		// Is this person in the list already? Emails are stored in lower case,
@@ -48,7 +48,7 @@ export const actions = {
 				.limit(1);
 
 			if (existing && existing.length > 0) {
-				return fail(400, { values, message: 'There is already a member with this email address' });
+				return fail(400, { values, message: 'Tin un persona ku e adrès di email aki kaba' });
 			}
 		}
 
@@ -65,7 +65,7 @@ export const actions = {
 				values,
 				message:
 					insertError.code === '23505'
-						? 'There is already a member with this email address'
+						? 'Tin un persona ku e adrès di email aki kaba'
 						: insertError.message
 			});
 		}

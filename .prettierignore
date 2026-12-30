@@ -7,3 +7,6 @@ bun.lockb
 
 # Miscellaneous
 /static/
+
+# Made by `pnpm emails`; must stay exactly as they are pasted into Supabase
+/supabase/templates/

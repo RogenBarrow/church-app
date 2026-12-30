@@ -15,7 +15,8 @@
 
 import { formatDate, today } from '$lib/dates';
 import { roleLabel, serviceName } from '$lib/labels';
-import { emailHtml, escapeHtml, sendEmail } from '$lib/server/email';
+import { sendEmail } from '$lib/server/email';
+import { emailHtml, escapeHtml } from '$lib/server/emailLayout';
 
 /**
  * @typedef {Object} Service
@@ -164,6 +165,8 @@ export async function notifyAssigned(supabase, origin, { serviceId, assignments,
 				.filter(Boolean)
 				.join('\n\n'),
 			html: emailHtml({
+				origin,
+				label: 'Rol di sirbishi',
 				title: 'Bo ta sirbi',
 				paragraphs: [
 					escapeHtml(greeting),
@@ -194,6 +197,8 @@ export async function notifyAccountApproved(supabase, origin, profileId) {
 		category: 'account-approved',
 		text: [`Bon dia ${person.full_name ?? ''},`, news, `Habri e app: ${origin}`].join('\n\n'),
 		html: emailHtml({
+			origin,
+			label: 'Bo kuenta',
 			title: 'Bon biní',
 			paragraphs: [escapeHtml(`Bon dia ${person.full_name ?? ''},`), escapeHtml(news)],
 			button: { label: 'Habri e app', url: origin }
@@ -287,6 +292,8 @@ export async function notifyProgram(supabase, origin, { serviceId, groups, whole
 				.filter(Boolean)
 				.join('\n\n'),
 			html: emailHtml({
+				origin,
+				label: 'Programa',
 				title: 'E programa ta kla',
 				paragraphs: [
 					escapeHtml(greeting),

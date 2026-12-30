@@ -26,66 +26,6 @@ export function canSendEmail() {
 }
 
 /**
- * Text typed by people (a name, a theme) goes into the HTML of the email.
- * These five characters mean something in HTML, so they are replaced by
- * their harmless spelling: a theme like "<b>Hope</b>" is shown as typed,
- * not acted on.
- * @param {string | null | undefined} text
- */
-export function escapeHtml(text) {
-	return String(text ?? '')
-		.replaceAll('&', '&amp;')
-		.replaceAll('<', '&lt;')
-		.replaceAll('>', '&gt;')
-		.replaceAll('"', '&quot;')
-		.replaceAll("'", '&#39;');
-}
-
-/**
- * The look of every email: the name of the church, a title, a few
- * paragraphs, and at most one button.
- *
- * Email programs understand far less CSS than a browser: no stylesheet, no
- * classes. So every element carries its own style="…", and the colours of
- * the brand are written out (navy #002E53, orange #FF6F0D).
- *
- * `paragraphs` may contain HTML (<strong>), so anything typed by people
- * must go through escapeHtml first.
- *
- * @param {{
- *   title: string,
- *   paragraphs: string[],
- *   button?: { label: string, url: string } | null
- * }} content
- */
-export function emailHtml({ title, paragraphs, button }) {
-	const body = paragraphs
-		.map((p) => `<p style="margin:0 0 14px;font-size:16px;line-height:1.5;color:#1e293b">${p}</p>`)
-		.join('');
-
-	const link = button
-		? `<p style="margin:22px 0 6px">
-				<a href="${escapeHtml(button.url)}" style="display:inline-block;background:#FF6F0D;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;padding:11px 20px;border-radius:12px">${escapeHtml(button.label)}</a>
-			</p>`
-		: '';
-
-	return `<!doctype html>
-<html lang="pap">
-	<body style="margin:0;padding:24px 12px;background:#f6f5f2;font-family:'Avenir Next',Avenir,'Segoe UI',Helvetica,Arial,sans-serif">
-		<div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:10px;border-top:4px solid #FF6F0D;padding:26px 24px">
-			<p style="margin:0 0 18px;font-size:13px;font-weight:bold;letter-spacing:2px;color:#002E53">ARISE</p>
-			<h1 style="margin:0 0 16px;font-size:21px;line-height:1.3;color:#002E53">${escapeHtml(title)}</h1>
-			${body}
-			${link}
-		</div>
-		<p style="max-width:520px;margin:14px auto 0;font-size:12px;line-height:1.5;color:#64748b;text-align:center">
-			Bo ta haña e email aki for di e app di ARISE.
-		</p>
-	</body>
-</html>`;
-}
-
-/**
  * Sends one email. Never throws: a notification that fails must not undo or
  * block what the user was doing (approving a service, picking a member).
  * The caller gets told how it went.

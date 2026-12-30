@@ -31,10 +31,21 @@
 	{#each data.services as service (service.id)}
 		<section class="card">
 			<h2>{formatLongDate(service.service_date)}</h2>
-			<p class="mt-1"><a href="/services/{service.id}">{serviceName(service)}</a></p>
+			<p class="mt-1">
+				<!-- Members can open a program once it is approved -->
+				{#if service.status === 'approved'}
+					<a href="/services/{service.id}">{serviceName(service)}</a>
+				{:else}
+					<span class="font-semibold">{serviceName(service)}</span>
+				{/if}
+				<span class="muted tabular-nums"> · {service.program_starts_at.slice(0, 5)}</span>
+			</p>
+			{#if service.status !== 'approved'}
+				<p class="muted">E programa no ta kla ainda, pero bo por kontestá kaba.</p>
+			{/if}
 
 			<ul class="mt-3 divide-y divide-line">
-				{#each service.service_assignments as assignment (assignment.id)}
+				{#each service.assignments as assignment (assignment.id)}
 					<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-3">
 						<p class="flex flex-wrap items-center gap-2">
 							<span class="font-bold">{roleLabel(assignment.role_name)}</span>

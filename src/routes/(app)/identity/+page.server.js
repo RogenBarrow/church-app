@@ -99,6 +99,11 @@ export const actions = {
 			return fail(400, { message: 'Skohe por lo ménos un dia' });
 		}
 
+		// "HH:MM" strings compare correctly as text
+		if (ends_at && ends_at <= starts_at) {
+			return fail(400, { message: 'E ora di kaba mester ta despues di e ora di kuminsá' });
+		}
+
 		const values = {
 			name,
 			weekdays,

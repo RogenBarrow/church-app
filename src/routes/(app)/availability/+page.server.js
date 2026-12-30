@@ -1,15 +1,15 @@
 import { error, fail } from '@sveltejs/kit';
+import { today } from '$lib/dates';
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ locals }) => {
-	const today = new Date().toISOString().slice(0, 10);
 	const { user } = await locals.safeGetSession();
 
 	const { data: blocks, error: queryError } = await locals.supabase
 		.from('availability_blocks')
 		.select('id, starts_on, ends_on, note')
 		.eq('profile_id', user?.id)
-		.gte('ends_on', today)
+		.gte('ends_on', today())
 		.order('starts_on');
 
 	if (queryError) {
@@ -29,12 +29,29 @@ export const actions = {
 
 		if (typeof starts_on !== 'string' || typeof ends_on !== 'string' || !starts_on || !ends_on) {
 			return fail(400, {
-				message: 'Pick a start and an end date'
+				message: 'Skohe un fecha pa kuminsá i un pa kaba'
 			});
 		}
 
 		if (ends_on < starts_on) {
-			return fail(400, { message: 'The end date must be on or after the start date' });
+			return fail(400, { message: 'E último dia no por ta promé ku e promé dia' });
+		}
+
+		if (ends_on < today()) {
+			return fail(400, { message: 'E fecha aki a pasa kaba' });
+		}
+
+		const { user } = await locals.safeGetSession();
+		const { data: same } = await locals.supabase
+			.from('availability_blocks')
+			.select('id')
+			.eq('profile_id', user?.id)
+			.eq('starts_on', starts_on)
+			.eq('ends_on', ends_on)
+			.limit(1);
+
+		if (same && same.length > 0) {
+			return fail(400, { message: 'Bo a bloke e fecha aki kaba' });
 		}
 
 		const { error: insertError } = await locals.supabase
@@ -45,7 +62,14 @@ export const actions = {
 			return fail(400, { message: insertError.message });
 		}
 
-		return { success: true };
+		// Already scheduled on one of these days? Blocking the date doesn't answer
+		// that, so the page reminds them to do it.
+		const { data: mine } = await locals.supabase.rpc('my_assignments', { from_date: starts_on });
+		const conflicts = (mine ?? []).filter(
+			(/** @type {any} */ a) => a.service_date <= ends_on && a.status !== 'declined'
+		).length;
+
+		return { success: true, conflicts };
 	},
 
 	delete: async ({ request, locals }) => {
@@ -54,17 +78,21 @@ export const actions = {
 
 		if (typeof block_id !== 'string' || !block_id) {
 			return fail(400, {
-				message: 'The block id is invalid'
+				message: 'No a haña e fecha'
 			});
 		}
 
-		const { error: deleteError } = await locals.supabase
+		const { data: deleted, error: deleteError } = await locals.supabase
 			.from('availability_blocks')
 			.delete()
-			.eq('id', block_id);
+			.eq('id', block_id)
+			.select('id');
 
 		if (deleteError) {
 			return fail(400, { message: deleteError.message });
+		}
+		if (deleted.length === 0) {
+			return fail(404, { message: 'No a haña e fecha. Karga e página di nobo.' });
 		}
 
 		return { success: true };

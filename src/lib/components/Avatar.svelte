@@ -19,7 +19,7 @@
 	aria-hidden="true"
 	class={[
 		'inline-flex shrink-0 items-center justify-center rounded-full bg-linear-to-br font-extrabold text-white',
-		blue ? 'from-[#0f92dc] to-[#0b6fa8]' : 'from-[#ff6f0d] to-[#e55a00]',
+		blue ? 'from-[#0b6fa8] to-[#095480]' : 'from-[#c95100] to-[#b04600]',
 		className
 	]}
 >

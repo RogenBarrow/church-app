@@ -42,6 +42,9 @@
 	// Header people have no team; team positions are shown per team further down
 	let keyPeople = $derived(data.service.service_assignments.filter((a) => !a.team_id));
 	let editingDetails = $state(false);
+	// The section whose title is being changed
+	/** @type {string | null} */
+	let editingSection = $state(null);
 
 	// ── Emailing the approved program ──
 	// The departments this user may email: a pastor all of them and the key
@@ -305,29 +308,89 @@
 	<p class="eyebrow">Di kuminsamentu te na final</p>
 	<h2>Programa</h2>
 
-	{#each data.service.service_sections as section}
+	{#each data.service.service_sections as section, index (section.id)}
 		<section class="mt-7">
-			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-				<h3>
-					{section.title}
-					{#if section.leader_label}
-						<span class="text-muted"> · {section.leader_label}</span>
+			{#if editingSection === section.id}
+				<form
+					method="POST"
+					action="?/updateSection"
+					class="panel mb-3 flex flex-wrap items-end gap-3"
+					use:enhance={() => {
+						return async ({ result, update }) => {
+							await update({ reset: false });
+							if (result.type === 'success') editingSection = null;
+						};
+					}}
+				>
+					<input type="hidden" name="section_id" value={section.id} />
+					<label class="min-w-36 flex-1">
+						Título
+						<input type="text" name="title" value={section.title} required />
+					</label>
+					<label class="min-w-36 flex-1">
+						Lider (opshonal)
+						<input type="text" name="leader_label" value={section.leader_label ?? ''} />
+					</label>
+					<button>Warda</button>
+					<button type="button" onclick={() => (editingSection = null)}>Kanselá</button>
+				</form>
+			{:else}
+				<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+					<h3>
+						{section.title}
+						{#if section.leader_label}
+							<span class="text-muted"> · {section.leader_label}</span>
+						{/if}
+					</h3>
+					{#if isPastor}
+						<div class="flex flex-wrap gap-1.5">
+							<form method="POST" action="?/moveSection" use:enhance class="flex gap-1.5">
+								<input type="hidden" name="section_id" value={section.id} />
+								<!-- The first one can't go up, the last one can't go down -->
+								<button
+									class="btn-icon"
+									name="direction"
+									value="up"
+									disabled={index === 0}
+									aria-label="Move {section.title} ariba"
+								>
+									<Icon name="arrow-up" />
+								</button>
+								<button
+									class="btn-icon"
+									name="direction"
+									value="down"
+									disabled={index === data.service.service_sections.length - 1}
+									aria-label="Move {section.title} abou"
+								>
+									<Icon name="arrow-down" />
+								</button>
+							</form>
+							<button
+								type="button"
+								class="btn-icon"
+								aria-label="Editá {section.title}"
+								onclick={() => (editingSection = section.id)}
+							>
+								Editá
+							</button>
+							<form
+								method="POST"
+								action="?/deleteSection"
+								use:enhance
+								onsubmit={(event) => {
+									if (!confirm('Kita e parti aki ku tur su puntonan?')) event.preventDefault();
+								}}
+							>
+								<input type="hidden" name="section_id" value={section.id} />
+								<button class="btn-icon text-danger" aria-label="Kita {section.title}">
+									<Icon name="x" />
+								</button>
+							</form>
+						</div>
 					{/if}
-				</h3>
-				{#if isPastor}
-					<form
-						method="POST"
-						action="?/deleteSection"
-						use:enhance
-						onsubmit={(event) => {
-							if (!confirm('Kita e parti aki ku tur su puntonan?')) event.preventDefault();
-						}}
-					>
-						<input type="hidden" name="section_id" value={section.id} />
-						<button class="btn-danger btn-sm">Kita parti</button>
-					</form>
-				{/if}
-			</div>
+				</div>
+			{/if}
 
 			<div class="table-wrap">
 				<table class="table-stack">

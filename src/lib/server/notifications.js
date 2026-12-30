@@ -1,6 +1,7 @@
 // The emails the app sends about services:
 //
 //   notifyAssigned   someone was picked for a position on a service
+//   notifyAccountApproved   a new account may use the app
 //   notifyProgram    a program is approved: the teams the pastor or a
 //                    leader chose hear that it is final
 //
@@ -173,6 +174,31 @@ export async function notifyAssigned(supabase, origin, { serviceId, assignments,
 			})
 		};
 	});
+}
+
+/**
+ * Tell someone that their new account is approved.
+ * @param {App.Locals['supabase']} supabase
+ * @param {string} origin
+ * @param {string} profileId
+ * @returns {Promise<string>}
+ */
+export async function notifyAccountApproved(supabase, origin, profileId) {
+	const people = (await findPeople(supabase, [profileId])).filter((p) => p.email);
+	const news = 'Bo kuenta ta aprobá. For di awor bo por usa e app di ARISE.';
+
+	return sendToAll(people, (person) => ({
+		to: /** @type {string} */ (person.email),
+		toName: person.full_name,
+		subject: 'Bo kuenta ta aprobá',
+		category: 'account-approved',
+		text: [`Bon dia ${person.full_name ?? ''},`, news, `Habri e app: ${origin}`].join('\n\n'),
+		html: emailHtml({
+			title: 'Bon biní',
+			paragraphs: [escapeHtml(`Bon dia ${person.full_name ?? ''},`), escapeHtml(news)],
+			button: { label: 'Habri e app', url: origin }
+		})
+	}));
 }
 
 /** The value of the "Key people" tick box: the positions that have no team */

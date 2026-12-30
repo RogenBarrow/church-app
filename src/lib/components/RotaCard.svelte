@@ -19,6 +19,7 @@
 	//
 	// onassign: called with a position when its button is clicked. Only
 	// positions for which canAssign(service, position) says yes get a button.
+	// isAway: did this person block the date? (only the people who schedule know)
 	// onlyTeam: show only this department (the filter chips on the rota).
 
 	/**
@@ -31,11 +32,19 @@
 	 *   service: Service,
 	 *   teams: { id: string, name: string }[],
 	 *   onlyTeam?: string | null,
+	 *   isAway?: (service: Service, position: Position) => boolean,
 	 *   canAssign?: (service: Service, position: Position) => boolean,
 	 *   onassign?: (position: Position) => void
 	 * }}
 	 */
-	let { service, teams, onlyTeam = null, canAssign = () => false, onassign } = $props();
+	let {
+		service,
+		teams,
+		onlyTeam = null,
+		isAway = () => false,
+		canAssign = () => false,
+		onassign
+	} = $props();
 
 	// The departments that have a position on this service, key people first
 	let groups = $derived(
@@ -105,6 +114,9 @@
 									<span class={['pill', assignmentStatusClasses[position.status]]}>
 										{assignmentStatusLabels[position.status]}
 									</span>
+								{/if}
+								{#if isAway(service, position)}
+									<span class="pill pill-wait">A bloke e fecha</span>
 								{/if}
 							{/if}
 							{#if canAssign(service, position)}

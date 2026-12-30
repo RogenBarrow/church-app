@@ -2,7 +2,8 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import Pillars from '$lib/components/Pillars.svelte';
 	import RotaCard from '$lib/components/RotaCard.svelte';
-	import { formatDateTime } from '$lib/dates';
+	import { formatDate, formatDateTime } from '$lib/dates';
+	import { roleLabel } from '$lib/labels';
 	import { departmentOf, depStyle } from '$lib/departments';
 
 	/** @type {import('./$types').PageProps} */
@@ -41,6 +42,37 @@
 		{data.myPending.length === 1 ? 'puesto' : 'puestonan'} ku ta warda riba bo kontesta.
 		<a href="/schedule">Habri mi orario</a>
 	</p>
+{/if}
+
+{#if data.waitingCount > 0}
+	<p class="notice notice-wait mt-4">
+		{data.waitingCount}
+		kuenta nobo ta warda aprobashon.
+		<a href="/members">Mira nan</a>
+	</p>
+{/if}
+
+{#if data.attention.length > 0}
+	<section class="card mt-8">
+		<p class="eyebrow">Mester di bo atenshon</p>
+		<h2>Hende ku no por</h2>
+		<ul class="mt-2 divide-y divide-line">
+			{#each data.attention as item (item.id)}
+				<li class="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+					<div class="min-w-48 flex-1">
+						<p class="font-bold">{item.person} · {roleLabel(item.role_name)}</p>
+						<p class="muted">{formatDate(item.service_date)}</p>
+					</div>
+					<span class={['pill', item.problem === 'declined' ? 'pill-no' : 'pill-wait']}>
+						{item.problem === 'declined' ? 'A bisa no por' : 'A bloke e fecha'}
+					</span>
+					<a href="/rota?dia={item.service_date}" class="btn-secondary btn-sm">
+						Buska un otro <span class="sr-only">pa {roleLabel(item.role_name)}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</section>
 {/if}
 
 <section class="mt-14 lg:mt-20">

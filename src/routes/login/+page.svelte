@@ -24,9 +24,7 @@
 			<h1 class="mb-6">Drenta</h1>
 
 			{#if page.url.searchParams.has('confirm_error')}
-				<p class="notice notice-no" role="alert">
-					E link di konfirmashon no ta bálido òf a vense. Registrá di nobo òf drenta.
-				</p>
+				<p class="notice notice-no" role="alert">E link no ta bálido òf a vense. Purba di nobo.</p>
 			{/if}
 
 			<form method="POST" action="?/login" class="flex flex-col gap-4">
@@ -60,6 +58,7 @@
 					<!-- formaction: same form, same fields, but sent to the signup action -->
 					<button class="btn-secondary flex-1" formaction="?/signup">Registrá</button>
 				</div>
+				<a href="/forgot-password" class="self-center">Mi a lubidá mi kontraseña</a>
 			</form>
 		</div>
 	</div>

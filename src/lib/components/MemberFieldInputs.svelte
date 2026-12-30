@@ -1,4 +1,5 @@
 <script>
+	import { today } from '$lib/dates';
 	import { editableMemberFields } from '$lib/memberFields';
 
 	// The inputs for the membership details, used by "My profile", by the
@@ -19,7 +20,13 @@
 		{#if field.type === 'textarea'}
 			<textarea name={field.name} rows="2" value={values[field.name] ?? ''}></textarea>
 		{:else}
-			<input type={field.type} name={field.name} value={values[field.name] ?? ''} />
+			<!-- The only date is the date of birth: not in the future -->
+			<input
+				type={field.type}
+				name={field.name}
+				value={values[field.name] ?? ''}
+				max={field.type === 'date' ? today() : undefined}
+			/>
 		{/if}
 	</label>
 

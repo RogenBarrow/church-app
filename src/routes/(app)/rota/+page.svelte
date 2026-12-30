@@ -74,10 +74,16 @@
 		)
 	);
 
-	/** @param {string} id */
-	function isAway(id) {
-		const date = position?.service.service_date;
-		return data.blocks.some((b) => b.profile_id === id && b.starts_on <= date && b.ends_on >= date);
+	/**
+	 * Did this person block this date?
+	 * @param {string | null} id
+	 * @param {string | undefined} date
+	 */
+	function isAway(id, date) {
+		return (
+			date !== undefined &&
+			data.blocks.some((b) => b.profile_id === id && b.starts_on <= date && b.ends_on >= date)
+		);
 	}
 
 	/** @param {{ id: string, profile_id: string | null } | undefined} chosen */
@@ -155,7 +161,14 @@
 	class={['mt-6 grid grid-cols-1 items-start gap-6', data.services.length > 1 && '2xl:grid-cols-2']}
 >
 	{#each data.services as service (service.id)}
-		<RotaCard {service} teams={data.teams} {onlyTeam} {canAssign} onassign={openDialog} />
+		<RotaCard
+			{service}
+			teams={data.teams}
+			{onlyTeam}
+			isAway={(s, p) => isAway(p.profile_id, s.service_date)}
+			{canAssign}
+			onassign={openDialog}
+		/>
 	{:else}
 		<div class="card relative isolate overflow-hidden py-14 text-center">
 			<div class="contours" aria-hidden="true"></div>
@@ -228,7 +241,9 @@
 					<option value="">— {openPosition} —</option>
 					{#each candidates as person (person.id)}
 						<option value={person.id}>
-							{person.full_name ?? noName}{isAway(person.id) ? ' (no por e dia aki)' : ''}
+							{person.full_name ?? noName}{isAway(person.id, position?.service.service_date)
+								? ' (no por e dia aki)'
+								: ''}
 						</option>
 					{/each}
 				</select>

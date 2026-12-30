@@ -1,8 +1,23 @@
 <script>
+	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import { newServiceRoles, noName, roleLabel } from '$lib/labels';
 
 	/** @type {import('./$types').PageProps} */
-	let { form } = $props();
+	let { data, form } = $props();
+
+	let date = $state('');
+	let creating = $state(false);
+	// Per role: the member that is picked ('' = a guest, type the name)
+	let picked = $state(newServiceRoles.map(() => ''));
+
+	/**
+	 * Did this person block the chosen date?
+	 * @param {string} id
+	 */
+	function isAway(id) {
+		return data.blocks.some((b) => b.profile_id === id && b.starts_on <= date && b.ends_on >= date);
+	}
 </script>
 
 <svelte:head><title>Programa nobo · ARISE</title></svelte:head>
@@ -16,12 +31,21 @@
 	<p class="notice notice-no" role="alert">{form.message}</p>
 {/if}
 
-<!-- A label AROUND its input: clicking the text puts the cursor in the field,
-     and layout.css puts the text above the field -->
-<form method="POST" class="card form-grid mt-7">
+<!-- reset: false → after an error, what was typed is still there -->
+<form
+	method="POST"
+	class="card form-grid mt-7"
+	use:enhance={() => {
+		creating = true;
+		return async ({ update }) => {
+			await update({ reset: false });
+			creating = false;
+		};
+	}}
+>
 	<label>
 		Fecha
-		<input type="date" name="service_date" required />
+		<input type="date" name="service_date" bind:value={date} required />
 	</label>
 	<label>
 		Tema (opshonal)
@@ -31,21 +55,35 @@
 		E programa ta kuminsá
 		<input type="time" name="program_starts_at" value="08:30" required />
 	</label>
-	<label>
-		Koordinadó
-		<input type="text" name="coordinator" />
-	</label>
-	<label>
-		Predikadó
-		<input type="text" name="preacher" />
-	</label>
-	<label>
-		Habri misa
-		<input type="text" name="open_church" />
-	</label>
-	<label>
-		Sera misa
-		<input type="text" name="close_church" />
-	</label>
-	<button class="btn mt-1">Krea programa</button>
+
+	<div class="mt-2">
+		<h2>Hendenan klave</h2>
+		<p class="muted mt-1">
+			Skohe un miembro, òf laga "Bishita" para i skirbi un nòmber. Un miembro ta haña un email. Bo
+			por laga nan habrí tambe.
+		</p>
+	</div>
+	{#each newServiceRoles as role, i (role)}
+		<!-- Both fields are always sent (an empty one too), so the lists the server
+		     gets stay in the same order as the roles -->
+		<label>
+			{roleLabel(role)}
+			<select name="profile_id" bind:value={picked[i]}>
+				<option value="">— Bishita (skirbi un nòmber) —</option>
+				{#each data.members as member (member.id)}
+					<option value={member.id}>
+						{member.full_name ?? noName}{isAway(member.id) ? ' (no por e dia aki)' : ''}
+					</option>
+				{/each}
+			</select>
+			<input
+				type={picked[i] ? 'hidden' : 'text'}
+				name="person_label"
+				aria-label="Nòmber pa {roleLabel(role)}"
+				placeholder="Nòmber"
+			/>
+		</label>
+	{/each}
+
+	<button class="btn mt-1" disabled={creating}>{creating ? 'Ta krea…' : 'Krea programa'}</button>
 </form>

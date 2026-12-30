@@ -76,7 +76,7 @@
 	class={[
 		'page-header',
 		isKids &&
-			'rounded-2xl bg-linear-to-r from-[#e55a00] via-[#ff6f0d] to-[#0f92dc] p-6 text-white sm:p-9'
+			'rounded-2xl bg-linear-to-r from-[#b04600] via-[#c95100] to-[#0a6397] p-6 text-white sm:p-9'
 	]}
 	style={depStyle(data.team.name)}
 >

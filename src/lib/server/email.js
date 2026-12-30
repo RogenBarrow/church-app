@@ -79,7 +79,7 @@ export function emailHtml({ title, paragraphs, button }) {
 			${link}
 		</div>
 		<p style="max-width:520px;margin:14px auto 0;font-size:12px;line-height:1.5;color:#64748b;text-align:center">
-			Bo ta haña e email aki pasobra bo ta parti di un departamento òf un programa di ARISE.
+			Bo ta haña e email aki for di e app di ARISE.
 		</p>
 	</body>
 </html>`;

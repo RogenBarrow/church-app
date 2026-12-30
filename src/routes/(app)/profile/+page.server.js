@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { readMemberFields } from '$lib/memberFields';
+import { memberFieldsProblem, readMemberFields } from '$lib/memberFields';
 
 /** @satisfies {import('./$types').Actions} */
 export const actions = {
@@ -9,6 +9,11 @@ export const actions = {
 
 		if (!values.first_name) {
 			return fail(400, { message: 'Yena bo nòmber' });
+		}
+
+		const problem = memberFieldsProblem(values);
+		if (problem) {
+			return fail(400, { message: problem });
 		}
 
 		const { user } = await locals.safeGetSession();

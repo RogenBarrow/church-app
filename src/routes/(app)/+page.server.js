@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { addDays, startOfWeek, today } from '$lib/dates';
+import { canManageMembers } from '$lib/roles';
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ locals, parent }) => {
@@ -11,39 +12,55 @@ export const load = async ({ locals, parent }) => {
 
 	// ── Needed right away: awaited together with Promise.all ──
 	// (five round trips at the same time instead of one after the other)
-	const [servicesResult, myPendingResult, eventsResult, teamsResult, identityResult] =
-		await Promise.all([
-			// This week's services (Monday to Sunday), and the first ones after it.
-			// Members get approved services only, thanks to RLS.
-			locals.supabase
-				.from('services')
-				.select(
-					'id, title, theme, service_date, program_starts_at, status, service_assignments ( id, role_name, person_label, profile_id, status, team_id )'
-				)
-				.eq('is_template', false)
-				.gte('service_date', monday)
-				.order('service_date')
-				.order('position', { referencedTable: 'service_assignments' })
-				.limit(8),
-			// My assignments that still need an answer
-			locals.supabase
-				.from('service_assignments')
-				.select('id, role_name, services!inner ( id, service_date, status )')
-				.eq('profile_id', user?.id)
-				.eq('status', 'pending')
-				.eq('services.status', 'approved')
-				.gte('services.service_date', from),
-			locals.supabase
-				.from('events')
-				.select('id, title, location, starts_at')
-				.gte('starts_at', new Date().toISOString())
-				.order('starts_at')
-				.limit(5),
-			// The names of the departments, to group the positions
-			locals.supabase.from('teams').select('id, name').order('name'),
-			// The mission, for the welcome card
-			locals.supabase.from('church_identity').select('mission_short, pastors').maybeSingle()
-		]);
+	const [
+		servicesResult,
+		myPendingResult,
+		eventsResult,
+		teamsResult,
+		identityResult,
+		blocksResult,
+		waitingResult
+	] = await Promise.all([
+		// This week's services (Monday to Sunday), and the first ones after it.
+		// Members get approved services only, thanks to RLS.
+		locals.supabase
+			.from('services')
+			.select(
+				'id, title, theme, service_date, program_starts_at, status, service_assignments ( id, role_name, person_label, profile_id, status, team_id )'
+			)
+			.eq('is_template', false)
+			.gte('service_date', monday)
+			.order('service_date')
+			.order('position', { referencedTable: 'service_assignments' })
+			.limit(12),
+		// My positions (also on programs that aren't approved yet)
+		locals.supabase.rpc('my_assignments', { from_date: from }),
+		locals.supabase
+			.from('events')
+			.select('id, title, location, starts_at')
+			.gte('starts_at', new Date().toISOString())
+			.order('starts_at')
+			.limit(5),
+		// The names of the departments, to group the positions
+		locals.supabase.from('teams').select('id, name').order('name'),
+		// The mission, for the welcome card
+		locals.supabase.from('church_identity').select('mission_short, pastors').maybeSingle(),
+		// Who is away? RLS: a pastor gets everyone, a leader their own departments
+		isPastor || isLeader
+			? locals.supabase
+					.from('availability_blocks')
+					.select('profile_id, starts_on, ends_on')
+					.gte('ends_on', from)
+			: Promise.resolve({ data: [], error: null }),
+		// How many new accounts wait for approval (head: only count, no rows)
+		canManageMembers(profile)
+			? locals.supabase
+					.from('profiles')
+					.select('id', { count: 'exact', head: true })
+					.eq('has_account', true)
+					.eq('is_approved', false)
+			: Promise.resolve({ count: 0 })
+	]);
 
 	const queryError = servicesResult.error ?? myPendingResult.error ?? eventsResult.error;
 	if (queryError) {
@@ -84,6 +101,38 @@ export const load = async ({ locals, parent }) => {
 	const next = upcoming.find((s) => s.service_date >= from);
 	const services = inThisWeek.length > 0 ? inThisWeek : next ? [next] : [];
 
+	// ── Late changes ── someone said no, or blocked a date they are scheduled
+	// for. For the people who schedule: a pastor sees all of them, a leader those
+	// of their own departments.
+	const blocks = blocksResult.data ?? [];
+	const attention = upcoming
+		.filter((s) => s.service_date >= from)
+		.flatMap((service) =>
+			service.service_assignments
+				.filter(
+					(a) =>
+						a.profile_id && (isPastor || (a.team_id !== null && ledTeamIds.includes(a.team_id)))
+				)
+				.map((a) => ({
+					id: a.id,
+					role_name: a.role_name,
+					person: a.person_label,
+					service_date: service.service_date,
+					problem:
+						a.status === 'declined'
+							? 'declined'
+							: blocks.some(
+										(b) =>
+											b.profile_id === a.profile_id &&
+											b.starts_on <= service.service_date &&
+											b.ends_on >= service.service_date
+								  )
+								? 'away'
+								: null
+				}))
+		)
+		.filter((item) => item.problem !== null);
+
 	// The three numbers at the top
 	const positions = services.flatMap((s) => s.service_assignments);
 
@@ -91,6 +140,8 @@ export const load = async ({ locals, parent }) => {
 		services,
 		teams: teamsResult.data ?? [],
 		identity: identityResult.data,
+		attention,
+		waitingCount: waitingResult.count ?? 0,
 		isThisWeek: inThisWeek.length > 0,
 		counts: {
 			// How many different people serve (someone can have two positions)
@@ -100,7 +151,10 @@ export const load = async ({ locals, parent }) => {
 			open: positions.filter((a) => (!a.profile_id && !a.person_label) || a.status === 'declined')
 				.length
 		},
-		myPending: myPendingResult.data ?? [],
+		// Only the ones that still need an answer
+		myPending: (myPendingResult.data ?? []).filter(
+			(/** @type {any} */ a) => a.status === 'pending'
+		),
 		events: eventsResult.data ?? [],
 		rsvpCounts,
 		teamSizes

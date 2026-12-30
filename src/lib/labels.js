@@ -81,6 +81,9 @@ const keyRoles = {
 	'Close church': 'Sera misa'
 };
 
+/** The key people every new service starts with */
+export const newServiceRoles = Object.keys(keyRoles);
+
 /** @param {string} roleName */
 export function roleLabel(roleName) {
 	return keyRoles[roleName] ?? roleName;

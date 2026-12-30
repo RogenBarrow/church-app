@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { memberColumns } from '$lib/memberFields';
 
 /** @type {import('./$types').LayoutServerLoad} */
-export const load = async ({ locals, parent }) => {
+export const load = async ({ locals, parent, url }) => {
 	const { user } = await parent();
 
 	if (!user) {
@@ -11,7 +11,11 @@ export const load = async ({ locals, parent }) => {
 
 	// Two independent queries → run them at the same time
 	const [{ data: profile }, { data: ledTeams }] = await Promise.all([
-		locals.supabase.from('profiles').select(`role, ${memberColumns}`).eq('id', user.id).single(),
+		locals.supabase
+			.from('profiles')
+			.select(`role, is_approved, ${memberColumns}`)
+			.eq('id', user.id)
+			.single(),
 		locals.supabase
 			.from('team_members')
 			.select('team_id')
@@ -19,7 +23,16 @@ export const load = async ({ locals, parent }) => {
 			.eq('is_leader', true)
 	]);
 
+	// A new account waits until a pastor or administrator approves it. Until then
+	// the database gives it nothing but its own profile (the policy "Only
+	// approved accounts"), so only the profile and the password page make sense.
+	const isApproved = /** @type {any} */ (profile)?.is_approved === true;
+	if (!isApproved && !['/profile', '/set-password'].includes(url.pathname)) {
+		return redirect(303, '/waiting');
+	}
+
 	return {
+		isApproved,
 		// The select string is built at runtime, so the Supabase types can't
 		// work out the shape of the row. We describe it ourselves.
 		profile: /** @type {(Record<string, string | null> & { role: string }) | null} */ (

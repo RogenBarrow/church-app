@@ -1,3 +1,5 @@
+import { today } from './dates.js';
+
 // The membership columns, in the order of the church's Excel sheet
 // ("Draft kopjes miembresia.xlsx"). One list drives everything: the members
 // table, the member page, both edit forms and the server actions that save
@@ -63,6 +65,23 @@ export function readMemberFields(formdata) {
 	}
 
 	return values;
+}
+
+/**
+ * What is wrong with these values, or null when they are fine.
+ * @param {Record<string, string | null>} values   from readMemberFields
+ * @returns {string | null}
+ */
+export function memberFieldsProblem(values) {
+	if (values.email && !looksLikeEmail(values.email)) {
+		return 'E adrès di email no ta korekto';
+	}
+	// "YYYY-MM-DD" strings compare correctly as text
+	const born = values.birth_date;
+	if (born && (!/^\d{4}-\d{2}-\d{2}$/.test(born) || born < '1900-01-01' || born > today())) {
+		return 'E fecha di nasementu no ta korekto';
+	}
+	return null;
 }
 
 /**

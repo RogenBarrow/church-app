@@ -40,7 +40,7 @@
 
 	let removeQuestion = $derived(
 		data.member.has_account
-			? `Kita ${data.member.full_name ?? 'e persona aki'}?\n\nSu login ta kitá i e no por drenta mas. E ta sali for di su departamentonan, i su fechanan i kontestanan ta kitá. Su puestonan riba e programanan ta bira habrí.\n\nBo no por trese esaki bèk.`
+			? `Kita ${data.member.full_name ?? 'e persona aki'}?\n\nSu login ta kitá i e no por drenta mas. E ta sali for di su departamentonan, i su fechanan i kontestanan ta kitá. Su puestonan riba programanan ku ta bini ta bira habrí.\n\nBo no por trese esaki bèk.`
 			: 'Kita e persona aki for di e lista? Bo no por trese esaki bèk.'
 	);
 </script>
@@ -190,7 +190,12 @@
 			<ul class="mt-2 divide-y divide-line text-[0.95rem]">
 				{#each data.teams as team (team.id)}
 					<li class="flex flex-wrap items-center justify-between gap-2 py-2">
-						<a href="/teams/{team.id}">{team.name}</a>
+						<!-- An administrator may know the departments, but not open them -->
+						{#if isPastor || data.ledTeamIds.includes(team.id)}
+							<a href="/teams/{team.id}">{team.name}</a>
+						{:else}
+							<span class="font-semibold">{team.name}</span>
+						{/if}
 						{#if team.is_leader}
 							<span class="pill pill-ok"><Icon name="star" /> Lider</span>
 						{/if}

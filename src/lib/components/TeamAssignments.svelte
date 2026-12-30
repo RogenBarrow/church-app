@@ -118,6 +118,9 @@
 									<span class={['pill', assignmentStatusClasses[assignment.status]]}>
 										{assignmentStatusLabels[assignment.status]}
 									</span>
+									{#if unavailableIds.includes(assignment.profile_id)}
+										<span class="pill pill-wait">A bloke e fecha</span>
+									{/if}
 								{/if}
 
 								{#if team.canManage}

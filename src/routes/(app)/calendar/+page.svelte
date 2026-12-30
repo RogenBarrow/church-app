@@ -88,7 +88,7 @@
 				'rounded-lg border bg-surface p-2 md:min-h-28',
 				data.view === 'week' && 'md:min-h-72',
 				date === data.today ? 'border-orange outline-2 outline-orange' : 'border-line',
-				!inMonth && 'max-md:hidden md:opacity-55',
+				!inMonth && 'border-dashed bg-transparent! max-md:hidden',
 				data.view === 'month' && entries.length === 0 && 'max-md:hidden'
 			]}
 		>

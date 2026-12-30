@@ -1,33 +1,54 @@
 import { redirect, fail, error } from '@sveltejs/kit';
+import { today } from '$lib/dates';
+import { newServiceRoles } from '$lib/labels';
+import { notifyAssigned } from '$lib/server/notifications';
 
 /** @type {import('./$types').PageServerLoad} */
-export const load = async ({ parent }) => {
+export const load = async ({ locals, parent }) => {
 	const { profile } = await parent();
 	if (profile?.role !== 'pastor') {
 		error(403, { message: 'Solamente un pastor por krea un programa' });
 	}
+
+	const [membersResult, blocksResult] = await Promise.all([
+		locals.supabase.from('profiles').select('id, full_name').order('full_name'),
+		// To mark who can't on the chosen date
+		locals.supabase
+			.from('availability_blocks')
+			.select('profile_id, starts_on, ends_on')
+			.gte('ends_on', today())
+	]);
+
+	const queryError = membersResult.error ?? blocksResult.error;
+	if (queryError) {
+		error(500, { message: queryError.message });
+	}
+
+	return { members: membersResult.data ?? [], blocks: blocksResult.data ?? [] };
 };
 
 /** @satisfies {import('./$types').Actions} */
 export const actions = {
-	default: async ({ request, locals }) => {
+	default: async ({ request, locals, url }) => {
 		const formdata = await request.formData();
 
-		const service_date = formdata.get('service_date');
-		const theme = formdata.get('theme');
-		const program_starts_at = formdata.get('program_starts_at');
+		const service_date = String(formdata.get('service_date') ?? '');
+		const theme = String(formdata.get('theme') ?? '').trim();
+		const program_starts_at = String(formdata.get('program_starts_at') ?? '');
 
-		if (
-			typeof service_date !== 'string' ||
-			typeof program_starts_at !== 'string' ||
-			!service_date ||
-			!program_starts_at
-		) {
-			return fail(400, {
-				service_date: typeof service_date === 'string' ? service_date : '',
-				message: 'Yena un fecha i un ora'
-			});
+		if (!service_date || !program_starts_at) {
+			return fail(400, { message: 'Yena un fecha i un ora' });
 		}
+
+		// One select and one text field per key person, in the order of
+		// newServiceRoles: a member from the list, or a guest's name
+		const profileIds = formdata.getAll('profile_id').map(String);
+		const labels = formdata.getAll('person_label').map((label) => String(label).trim());
+
+		const { data: members } = await locals.supabase
+			.from('profiles')
+			.select('id, full_name')
+			.in('id', profileIds.filter(Boolean));
 
 		const { data: service, error: serviceError } = await locals.supabase
 			.from('services')
@@ -39,37 +60,34 @@ export const actions = {
 			return fail(400, { message: serviceError.message });
 		}
 
-		const { error: assignmentsError } = await locals.supabase.from('service_assignments').insert([
-			{
+		const assignments = newServiceRoles.map((role_name, i) => {
+			const member = members?.find((m) => m.id === profileIds[i]);
+			return {
 				service_id: service.id,
-				role_name: 'Service coordinator',
-				person_label: formdata.get('coordinator') || null,
-				position: 1
-			},
-			{
-				service_id: service.id,
-				role_name: 'Preacher',
-				person_label: formdata.get('preacher') || null,
-				position: 2
-			},
-			{
-				service_id: service.id,
-				role_name: 'Open church',
-				person_label: formdata.get('open_church') || null,
-				position: 3
-			},
-			{
-				service_id: service.id,
-				role_name: 'Close church',
-				person_label: formdata.get('close_church') || null,
-				position: 4
-			}
-		]);
+				role_name,
+				profile_id: member?.id ?? null,
+				person_label: member ? member.full_name : labels[i] || null,
+				position: i + 1
+			};
+		});
+
+		const { error: assignmentsError } = await locals.supabase
+			.from('service_assignments')
+			.insert(assignments);
 
 		if (assignmentsError) {
 			return fail(400, { message: 'No por a agregá e hendenan klave' });
 		}
 
-		redirect(303, '/services');
+		// The members who were picked get the usual email
+		const { user } = await locals.safeGetSession();
+		await notifyAssigned(locals.supabase, url.origin, {
+			serviceId: service.id,
+			assignments,
+			actorId: user?.id
+		});
+
+		// Straight to the new program, to fill it
+		redirect(303, `/services/${service.id}`);
 	}
 };

@@ -16,12 +16,15 @@
 	// The error of the add form, shown INSIDE the pop-up (so the pop-up can stay open)
 	let addError = $state('');
 	let toast = $state('');
+	// On how many positions this person already is, on the dates just blocked
+	let conflicts = $state(0);
 	// What is picked as start date: the end date can't be before it
 	let startsOn = $state('');
 
 	function openDialog() {
 		addError = '';
 		toast = '';
+		conflicts = 0;
 		// showModal (not show): dims the page behind it, keeps the Tab key inside
 		// the pop-up, and lets the Esc key close it
 		dialog.showModal();
@@ -44,6 +47,13 @@
 </header>
 
 <Toast message={toast} />
+
+{#if conflicts > 0}
+	<p class="notice notice-wait" role="status">
+		<Icon name="alert" /> Bo ta riba programa kaba den e fechanan aki. Laga bo lider sa:
+		<a href="/schedule">kontestá "Mi no por" den mi orario</a>.
+	</p>
+{/if}
 
 <!-- form = what the last action sent back. Only "delete" ends up here:
      the add form handles its own result (see its use:enhance below). -->
@@ -113,7 +123,10 @@
 					// Saved: update() reloads the list and empties the form
 					await update();
 					startsOn = '';
-					if (result.type === 'success') toast = 'E fecha ta wardá.';
+					if (result.type === 'success') {
+						toast = 'E fecha ta wardá.';
+						conflicts = Number(result.data?.conflicts ?? 0);
+					}
 					dialog.close();
 				}
 			};

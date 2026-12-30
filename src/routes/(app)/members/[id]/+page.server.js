@@ -3,7 +3,12 @@ import { roleLabels } from '$lib/labels';
 import { canManageMembers } from '$lib/roles';
 import { canInvite, deleteAccount, inviteMember, requireMemberManager } from '$lib/server/invite';
 import { today } from '$lib/dates';
-import { looksLikeEmail, memberColumns, memberFields, readMemberFields } from '$lib/memberFields';
+import {
+	memberColumns,
+	memberFields,
+	memberFieldsProblem,
+	readMemberFields
+} from '$lib/memberFields';
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ locals, params, parent }) => {
@@ -108,8 +113,9 @@ export const actions = {
 	updateDetails: async ({ request, locals, params }) => {
 		const values = readMemberFields(await request.formData());
 
-		if (values.email && !looksLikeEmail(values.email)) {
-			return fail(400, { message: 'E adrès di email no ta korekto' });
+		const problem = memberFieldsProblem(values);
+		if (problem) {
+			return fail(400, { message: problem });
 		}
 
 		const { data: updated, error: updateError } = await locals.supabase

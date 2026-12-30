@@ -16,9 +16,9 @@
 	// The main screens. A wide screen shows them in the header.
 	let mainLinks = $derived(
 		[
-			{ href: '/', label: 'Inisio', icon: 'home', show: true },
-			{ href: '/rota', label: 'Rol di sirbishi', icon: 'rota', show: true },
-			{ href: '/calendar', label: 'Kalender', icon: 'calendar', show: true },
+			{ href: '/', label: 'Inisio', icon: 'home', show: data.isApproved },
+			{ href: '/rota', label: 'Rol di sirbishi', icon: 'rota', show: data.isApproved },
+			{ href: '/calendar', label: 'Kalender', icon: 'calendar', show: data.isApproved },
 			{ href: '/teams', label: 'Departamentonan', icon: 'users', show: isPastor || isLeader },
 			{
 				href: '/members',
@@ -26,18 +26,22 @@
 				icon: 'user',
 				show: canManageMembers(data.profile) || isLeader
 			},
-			{ href: '/identity', label: 'Identidat', icon: 'crown', show: true }
+			{ href: '/identity', label: 'Identidat', icon: 'crown', show: data.isApproved }
 		].filter((link) => link.show)
 	);
 
 	// What is about YOU, and the detail screens: behind your name.
-	const myLinks = [
+	const allMyLinks = [
 		{ href: '/schedule', label: 'Mi orario', icon: 'check' },
 		{ href: '/availability', label: 'Mi disponibilidat', icon: 'x' },
 		{ href: '/services', label: 'Programanan', icon: 'rota' },
 		{ href: '/events', label: 'Eventonan', icon: 'calendar' },
 		{ href: '/profile', label: 'Mi perfil', icon: 'user' }
 	];
+	// An account that isn't approved yet can only open its own profile
+	let myLinks = $derived(
+		data.isApproved ? allMyLinks : allMyLinks.filter((link) => link.href === '/profile')
+	);
 
 	// The bar at the bottom of a phone: the four screens used most; the
 	// rest is behind "Mas".
@@ -173,7 +177,7 @@
 	aria-label="Menú"
 	class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden"
 >
-	{#each barLinks as link (link.href)}
+	{#each data.isApproved ? barLinks : [] as link (link.href)}
 		<a
 			href={link.href}
 			aria-current={isActive(link.href) ? 'page' : undefined}

@@ -1,5 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { looksLikeEmail, readMemberFields } from '$lib/memberFields';
+import { memberFieldsProblem, readMemberFields } from '$lib/memberFields';
 import { canManageMembers } from '$lib/roles';
 import { canInvite, inviteMember, requireMemberManager } from '$lib/server/invite';
 
@@ -25,8 +25,9 @@ export const actions = {
 		if (!values.first_name && !values.last_name) {
 			return fail(400, { values, message: 'Yena por lo ménos un nòmber òf un fam' });
 		}
-		if (values.email && !looksLikeEmail(values.email)) {
-			return fail(400, { values, message: 'E adrès di email no ta korekto' });
+		const problem = memberFieldsProblem(values);
+		if (problem) {
+			return fail(400, { values, message: problem });
 		}
 		if (wantsInvite && !values.email) {
 			return fail(400, { values, message: 'Pa un invitashon mester un adrès di email' });

@@ -45,7 +45,8 @@ export const actions = {
 		return {
 			email,
 			success: true,
-			message: 'Kontrolá bo email i primi riba e link pa konfirmá bo kuenta.'
+			message:
+				'Kontrolá bo email i primi riba e link pa konfirmá bo kuenta. Despues un pastor òf atministradó ta habri bo akseso.'
 		};
 	}
 };

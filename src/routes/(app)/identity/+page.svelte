@@ -96,7 +96,7 @@
 
 	<section class="card sm:p-9">
 		<!-- The orange tab label of the brand sheet -->
-		<h2 class="inline-block rounded-md bg-orange px-4 py-2 text-white!">
+		<h2 class="inline-block rounded-md bg-button px-4 py-2 text-white!">
 			Nos Kultura i Balornan prinsipal
 		</h2>
 		<ul class="mt-5 flex flex-wrap gap-2">

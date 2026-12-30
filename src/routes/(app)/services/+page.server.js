@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
+import { today } from '$lib/dates';
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ locals, url }) => {
-	const today = new Date().toISOString().slice(0, 10);
 	const past = url.searchParams.has('past');
 
 	let query = locals.supabase
@@ -11,9 +11,9 @@ export const load = async ({ locals, url }) => {
 		.eq('is_template', false);
 
 	if (past) {
-		query = query.lt('service_date', today).order('service_date', { ascending: false });
+		query = query.lt('service_date', today()).order('service_date', { ascending: false });
 	} else {
-		query = query.gte('service_date', today).order('service_date');
+		query = query.gte('service_date', today()).order('service_date');
 	}
 
 	const { data: services, error: queryError } = await query;

@@ -6,14 +6,14 @@
 	import Icon from '$lib/components/Icon.svelte';
 	import MemberFieldInputs from '$lib/components/MemberFieldInputs.svelte';
 	import Toast from '$lib/components/Toast.svelte';
-	import { formatShortDate, today } from '$lib/dates';
+	import { formatDateTime, formatShortDate, today } from '$lib/dates';
 	import { depStyle } from '$lib/departments';
 	import { noName, roleLabels } from '$lib/labels';
 	import { memberFields } from '$lib/memberFields';
 	import { canManageMembers } from '$lib/roles';
 
 	/** @type {import('./$types').PageProps} */
-	let { data } = $props();
+	let { data, form } = $props();
 
 	let canManage = $derived(canManageMembers(data.profile));
 	let hasFilters = $derived(Boolean(data.filters.q || data.filters.role || data.filters.team));
@@ -44,7 +44,13 @@
 
 <svelte:head><title>Hendenan · ARISE</title></svelte:head>
 
-<Toast message={page.url.searchParams.has('removed') ? 'E persona ta kitá for di e lista.' : ''} />
+<Toast
+	message={form?.success
+		? form.notice || 'E kuenta ta aprobá.'
+		: page.url.searchParams.has('removed')
+			? 'E persona ta kitá for di e lista.'
+			: ''}
+/>
 
 <header class="page-header">
 	<div>
@@ -64,6 +70,39 @@
 		</div>
 	{/if}
 </header>
+
+{#if form?.message}
+	<p class="notice notice-no" role="alert">{form.message}</p>
+{/if}
+
+{#if data.waiting.length > 0}
+	<!-- Until someone approves them, these accounts see nothing of the church -->
+	<section class="card mb-6">
+		<p class="eyebrow">Kuenta nobo</p>
+		<h2>Ta warda aprobashon</h2>
+		<p class="muted mt-1">Aprobá solamente hende ku bo konosé. Te e ora ei nan no ta mira nada.</p>
+		<ul class="mt-3 divide-y divide-line">
+			{#each data.waiting as account (account.id)}
+				<li class="flex flex-wrap items-center gap-3 py-3">
+					<Avatar name={account.full_name ?? account.email} />
+					<div class="min-w-0 flex-1">
+						<a href="/members/{account.id}">{account.full_name ?? noName}</a>
+						<p class="muted wrap-anywhere">
+							{account.email} · {formatDateTime(account.created_at)}
+						</p>
+					</div>
+					<form method="POST" action="?/approve" use:enhance>
+						<input type="hidden" name="id" value={account.id} />
+						<button class="btn-secondary btn-sm">
+							<Icon name="check" /> Aprobá
+							<span class="sr-only">{account.full_name ?? account.email}</span>
+						</button>
+					</form>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
 
 <!-- A GET form: no action on the server. Submitting it just puts the fields
      in the URL (?q=…&role=…), and the load function reads them from there. -->
@@ -168,9 +207,13 @@
 						</td>
 					{/each}
 					<td data-label="Login" class="whitespace-nowrap">
-						<span class={['pill', member.has_account && 'pill-ok']}>
-							{member.has_account ? 'Tin login' : 'Sin login'}
-						</span>
+						{#if member.is_waiting}
+							<span class="pill pill-wait">Ta warda aprobashon</span>
+						{:else}
+							<span class={['pill', member.has_account && 'pill-ok']}>
+								{member.has_account ? 'Tin login' : 'Sin login'}
+							</span>
+						{/if}
 					</td>
 					<td data-label="Ròl den app" class="whitespace-nowrap">{roleLabels[member.role]}</td>
 				</tr>

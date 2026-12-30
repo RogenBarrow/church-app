@@ -24,6 +24,42 @@ async function findPerson(supabase, profile_id) {
 	return { profile_id, person_label: member?.full_name ?? null };
 }
 
+// Shown when RLS refused a change. The usual reason: a leader had the page
+// open while the pastor approved the program.
+const notSaved =
+	'E kambio no ta wardá: bo no por kambia e programa aki (mas). Karga e página di nobo; kisas e ta aprobá kaba.';
+
+/**
+ * What to say about a database error. 42501 = refused by RLS (for an insert;
+ * a refused update or delete gives no error, it just changes no rows).
+ * @param {{ code: string, message: string }} dbError
+ */
+const explain = ({ code, message }) => (code === '42501' ? notSaved : message);
+
+/**
+ * The text of a field without spaces around it; '' when it isn't there.
+ * @param {FormData} formdata
+ * @param {string} name
+ */
+function text(formdata, name) {
+	const value = formdata.get(name);
+	return typeof value === 'string' ? value.trim() : '';
+}
+
+/**
+ * The "minutes" field: empty → null, otherwise a whole number from 0 to 600.
+ * @param {FormData} formdata
+ * @returns {{ minutes: number | null, valid: boolean }}
+ */
+function readMinutes(formdata) {
+	const value = text(formdata, 'duration_min');
+	if (!value) return { minutes: null, valid: true };
+	const minutes = Number(value);
+	return { minutes, valid: Number.isInteger(minutes) && minutes >= 0 && minutes <= 600 };
+}
+
+const badMinutes = 'E minütnan mester ta un number entre 0 i 600';
+
 /**
  * Which departments get the program by email: what was ticked in the pop-up,
  * minus what this user may not email. A pastor may email every department and
@@ -57,12 +93,12 @@ async function readMailChoice(locals, formdata) {
 export const actions = {
 	addSection: async ({ request, locals, params }) => {
 		const formdata = await request.formData();
-		const title = formdata.get('title');
-		const leader_label = formdata.get('leader_label');
+		const title = text(formdata, 'title');
+		const leader_label = text(formdata, 'leader_label');
 
-		if (typeof title !== 'string' || !title) {
+		if (!title) {
 			return fail(400, {
-				title: typeof title === 'string' ? title : '',
+				title,
 				message: 'Yena un título'
 			});
 		}
@@ -81,7 +117,7 @@ export const actions = {
 			.from('service_sections')
 			.insert({ service_id: params.id, title, leader_label: leader_label || null, position });
 		if (insertError) {
-			return fail(400, { message: insertError.message });
+			return fail(400, { message: explain(insertError) });
 		}
 
 		return { success: true };
@@ -90,12 +126,15 @@ export const actions = {
 	addItem: async ({ request, locals }) => {
 		const formdata = await request.formData();
 		const section_id = formdata.get('section_id');
-		const action = formdata.get('action');
-		const duration = formdata.get('duration_min');
+		const action = text(formdata, 'action');
+		const { minutes, valid } = readMinutes(formdata);
 		const fixed_start = formdata.get('fixed_start');
 
-		if (typeof section_id !== 'string' || !section_id || typeof action !== 'string' || !action) {
+		if (typeof section_id !== 'string' || !section_id || !action) {
 			return fail(400, { message: 'Yena un akshon' });
+		}
+		if (!valid) {
+			return fail(400, { message: badMinutes });
 		}
 
 		const { data: last } = await locals.supabase
@@ -116,11 +155,11 @@ export const actions = {
 			sound: formdata.get('sound') || null,
 			screen: formdata.get('screen') || null,
 			fixed_start: fixed_start || null,
-			duration_min: duration ? Number(duration) : null
+			duration_min: minutes
 		});
 
 		if (insertError) {
-			return fail(400, { message: insertError.message });
+			return fail(400, { message: explain(insertError) });
 		}
 
 		return { success: true };
@@ -134,13 +173,17 @@ export const actions = {
 			return fail(400, { message: 'No a haña e punto' });
 		}
 
-		const { error: deleteError } = await locals.supabase
+		const { data: deleted, error: deleteError } = await locals.supabase
 			.from('service_items')
 			.delete()
-			.eq('id', item_id);
+			.eq('id', item_id)
+			.select('id');
 
 		if (deleteError) {
 			return fail(400, { message: deleteError.message });
+		}
+		if (deleted.length === 0) {
+			return fail(403, { message: notSaved });
 		}
 
 		return { success: true };
@@ -186,10 +229,15 @@ export const actions = {
 			return { success: true };
 		}
 
-		const { error: firstError } = await locals.supabase
+		const { data: moved, error: firstError } = await locals.supabase
 			.from('service_items')
 			.update({ position: neighbour.position })
-			.eq('id', item.id);
+			.eq('id', item.id)
+			.select('id');
+
+		if (!firstError && moved.length === 0) {
+			return fail(403, { message: notSaved });
+		}
 
 		const { error: secondError } = await locals.supabase
 			.from('service_items')
@@ -212,43 +260,127 @@ export const actions = {
 			return fail(400, { message: 'No a haña e parti' });
 		}
 
-		const { error: deleteSectionError } = await locals.supabase
+		const { data: deleted, error: deleteSectionError } = await locals.supabase
 			.from('service_sections')
 			.delete()
-			.eq('id', section_id);
+			.eq('id', section_id)
+			.select('id');
 
 		if (deleteSectionError) {
 			return fail(400, { message: deleteSectionError.message });
 		}
+		if (deleted.length === 0) {
+			return fail(403, { message: notSaved });
+		}
 
+		return { success: true };
+	},
+
+	updateSection: async ({ request, locals }) => {
+		const formdata = await request.formData();
+		const section_id = text(formdata, 'section_id');
+		const title = text(formdata, 'title');
+
+		if (!section_id || !title) {
+			return fail(400, { message: 'Yena un título' });
+		}
+
+		const { data: updated, error: updateError } = await locals.supabase
+			.from('service_sections')
+			.update({ title, leader_label: text(formdata, 'leader_label') || null })
+			.eq('id', section_id)
+			.select('id');
+
+		if (updateError) {
+			return fail(400, { message: updateError.message });
+		}
+		if (updated.length === 0) {
+			return fail(403, { message: notSaved });
+		}
+		return { success: true };
+	},
+
+	// Swap a section with the one above or below it
+	moveSection: async ({ request, locals, params }) => {
+		const formdata = await request.formData();
+		const section_id = text(formdata, 'section_id');
+		const step = { up: -1, down: 1 }[text(formdata, 'direction')];
+
+		const { data: sections } = await locals.supabase
+			.from('service_sections')
+			.select('id')
+			.eq('service_id', params.id)
+			.order('position');
+
+		const from = (sections ?? []).findIndex((section) => section.id === section_id);
+		if (!sections || from === -1 || step === undefined) {
+			return fail(400, { message: 'No a haña e parti' });
+		}
+
+		const to = from + step;
+		if (to < 0 || to >= sections.length) {
+			return { success: true }; // already the first or the last one
+		}
+
+		// The new order, and every section gets the number of its place in it.
+		// (Safer than swapping two numbers: old programs can have doubles.)
+		const order = sections.map((section) => section.id);
+		[order[from], order[to]] = [order[to], order[from]];
+
+		const results = await Promise.all(
+			order.map((id, i) =>
+				locals.supabase
+					.from('service_sections')
+					.update({ position: i + 1 })
+					.eq('id', id)
+					.select('id')
+			)
+		);
+
+		const failed = results.find((result) => result.error);
+		if (failed?.error) {
+			return fail(400, { message: failed.error.message });
+		}
+		if (results.some((result) => result.data?.length === 0)) {
+			return fail(403, { message: notSaved });
+		}
 		return { success: true };
 	},
 
 	updateItem: async ({ request, locals }) => {
 		const formdata = await request.formData();
 		const item_id = formdata.get('item_id');
-		const action = formdata.get('action');
-		const duration = formdata.get('duration_min');
+		const action = text(formdata, 'action');
+		const { minutes, valid } = readMinutes(formdata);
 		const fixed_start = formdata.get('fixed_start');
 
-		if (typeof item_id !== 'string' || !item_id || typeof action !== 'string' || !action) {
+		if (typeof item_id !== 'string' || !item_id || !action) {
 			return fail(400, { message: 'Yena un akshon' });
 		}
+		if (!valid) {
+			return fail(400, { message: badMinutes });
+		}
 
-		const { error: updateError } = await locals.supabase
+		// .select(): get back what was really changed. RLS doesn't give an error
+		// for a row you may not change; it just changes nothing.
+		const { data: updated, error: updateError } = await locals.supabase
 			.from('service_items')
 			.update({
 				action,
-				duration_min: duration ? Number(duration) : null,
+				duration_min: minutes,
 				fixed_start: fixed_start || null,
 				who: formdata.get('who') || null,
 				sound: formdata.get('sound') || null,
 				screen: formdata.get('screen') || null
 			})
-			.eq('id', item_id);
+			.eq('id', item_id)
+			.select('id');
 
 		if (updateError) {
 			return fail(400, { message: updateError.message });
+		}
+		if (updated.length === 0) {
+			return fail(403, { message: notSaved });
 		}
 
 		return { success: true };
@@ -295,9 +427,9 @@ export const actions = {
 
 	saveTemplate: async ({ request, locals, params }) => {
 		const formdata = await request.formData();
-		const title = formdata.get('title');
+		const title = text(formdata, 'title');
 
-		if (typeof title !== 'string' || !title) {
+		if (!title) {
 			return fail(400, { message: 'Duna e modelo un nòmber' });
 		}
 
@@ -317,21 +449,16 @@ export const actions = {
 
 	updateDetails: async ({ request, locals, params, url }) => {
 		const formdata = await request.formData();
-		const title = formdata.get('title');
-		const theme = formdata.get('theme');
+		const title = text(formdata, 'title');
+		const theme = text(formdata, 'theme');
 		const service_date = formdata.get('service_date');
 		const program_starts_at = formdata.get('program_starts_at');
 
-		if (
-			typeof title !== 'string' ||
-			!title ||
-			typeof program_starts_at !== 'string' ||
-			!program_starts_at
-		) {
+		if (!title || typeof program_starts_at !== 'string' || !program_starts_at) {
 			return fail(400, { message: 'Yena un título i un ora' });
 		}
 
-		const { error: queryError } = await locals.supabase
+		const { data: saved, error: queryError } = await locals.supabase
 			.from('services')
 			.update({
 				title,
@@ -339,10 +466,15 @@ export const actions = {
 				service_date: service_date || null,
 				program_starts_at
 			})
-			.eq('id', params.id);
+			.eq('id', params.id)
+			.select('id');
 
 		if (queryError) {
 			return fail(400, { message: queryError.message });
+		}
+		// Nothing saved → stop here: nobody may get an email about it either
+		if (saved.length === 0) {
+			return fail(403, { message: notSaved });
 		}
 
 		const ids = formdata.getAll('assignment_id');
@@ -373,16 +505,20 @@ export const actions = {
 		for (let i = 0; i < ids.length; i++) {
 			const profile_id = profileIds[i] || null;
 
-			const { error: assignmentsError } = await locals.supabase
+			const { data: changed, error: assignmentsError } = await locals.supabase
 				.from('service_assignments')
 				.update({
 					profile_id,
-					person_label: profile_id ? nameById[profile_id] : labels[i] || null
+					person_label: profile_id ? nameById[profile_id] : String(labels[i] ?? '').trim() || null
 				})
-				.eq('id', ids[i]);
+				.eq('id', ids[i])
+				.select('id');
 
 			if (assignmentsError) {
 				return fail(400, { message: assignmentsError.message });
+			}
+			if (changed.length === 0) {
+				return fail(403, { message: notSaved });
 			}
 
 			const old = before?.find((a) => a.id === ids[i]);
@@ -513,7 +649,7 @@ export const actions = {
 		});
 
 		if (insertError) {
-			return fail(400, { message: insertError.message });
+			return fail(400, { message: explain(insertError) });
 		}
 
 		// A member was picked right away: tell them

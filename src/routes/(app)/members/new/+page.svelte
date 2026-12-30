@@ -19,12 +19,12 @@
 	<p class="notice bg-red-100 text-red-800" role="alert">{form.message}</p>
 {/if}
 
-<form method="POST" use:enhance class="card my-4 flex max-w-md flex-col gap-3">
+<form method="POST" use:enhance class="card form-grid my-4">
 	<!-- form.values: what was typed, sent back by the action when it fails -->
 	<MemberFieldInputs values={form?.values ?? {}} withEmail />
 
 	{#if data.canInvite}
-		<label class="flex items-center gap-2">
+		<label class="col-span-full flex items-center gap-2">
 			<input type="checkbox" name="invite" />
 			Send an invitation email, so they can log in
 		</label>
@@ -34,5 +34,5 @@
 		</p>
 	{/if}
 
-	<button class="btn mt-1 self-start">Add member</button>
+	<button class="btn mt-1">Add member</button>
 </form>

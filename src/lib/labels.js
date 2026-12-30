@@ -43,7 +43,7 @@ export const rsvpLabels = {
 export const rsvpClasses = {
 	going: 'bg-green-100 text-green-800',
 	maybe: 'bg-accent-100 text-accent-800',
-	not_going: 'bg-stone-200 text-stone-800'
+	not_going: 'bg-slate-200 text-slate-800'
 };
 
 /** @type {Record<string, string>} */

@@ -1,0 +1,30 @@
+# Start the app in Docker on http://localhost:3001
+#
+#   docker compose up --build      build the image and start it
+#   docker compose up -d --build   the same, in the background
+#   docker compose down            stop it
+#
+# Compose reads .env (next to this file) by itself, so ${PUBLIC_SUPABASE_URL}
+# below is the value from your .env.
+
+services:
+  app:
+    build:
+      context: .
+      # Needed while BUILDING (see the Dockerfile: $env/static/public)
+      args:
+        PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL}
+        PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+    # Needed while RUNNING: the whole .env, including SUPABASE_SECRET_KEY
+    env_file: .env
+    environment:
+      PORT: 3001
+      # The address the browser uses. SvelteKit compares it with the Origin
+      # of every form POST; if they differ, the form is refused (403
+      # "Cross-site POST form submissions are forbidden").
+      # On a real server, set ORIGIN in .env to e.g. https://app.arise.cw
+      ORIGIN: ${ORIGIN:-http://localhost:3001}
+    ports:
+      # computer:container
+      - '3001:3001'
+    restart: unless-stopped

@@ -10,11 +10,20 @@
 
 <!-- min-h-dvh: the height of the screen that is really visible on a phone
      (the address bar of the browser not counted) -->
-<main class="flex min-h-dvh items-center justify-center bg-brand-50 px-4 py-10">
-	<div class="card w-full max-w-sm p-6 shadow-md sm:p-8">
+<!-- The blue background, running from the brand blue to a lighter blue,
+     is the blue band of the brand guideline -->
+<main
+	class="flex min-h-dvh items-center justify-center bg-linear-to-br from-brand-600 via-brand-500 to-brand-400 px-4 py-10"
+>
+	<div class="card w-full max-w-sm border-0 p-6 shadow-xl sm:p-8">
 		<img src={logo} alt="ARISE" width="157" height="56" class="mx-auto mb-2 h-14 w-auto" />
-		<!-- Every page needs an h1; this one is the small line under the logo -->
-		<h1 class="mb-6 text-center text-sm font-medium text-stone-600">Log in to your church</h1>
+		<!-- Every page needs an h1. sr-only: only screen readers get it,
+		     everyone else sees the logo and the three words of the brand. -->
+		<h1 class="sr-only">Log in</h1>
+		<p class="mb-6 text-center text-xs font-bold tracking-widest text-brand-900 uppercase">
+			Transform <span class="text-accent-500">·</span> Empower
+			<span class="text-accent-500">·</span> Manifest
+		</p>
 
 		{#if page.url.searchParams.has('confirm_error')}
 			<p class="notice bg-red-100 text-red-800" role="alert">

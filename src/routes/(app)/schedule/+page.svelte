@@ -22,7 +22,7 @@
 			</a>
 		</h2>
 
-		<ul class="mt-2 divide-y divide-stone-200">
+		<ul class="mt-2 divide-y divide-slate-200">
 			{#each service.service_assignments as assignment (assignment.id)}
 				<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
 					<p class="flex flex-wrap items-center gap-2">

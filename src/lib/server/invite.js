@@ -1,6 +1,7 @@
-// Inviting someone = creating a login account for them. No logged-in user
-// may do that through the normal API, so this uses the Supabase SECRET key,
-// which skips every RLS rule.
+// Inviting someone = creating a login account for them, and removing a member
+// who can log in = deleting that account. No logged-in user may do either
+// through the normal API, so this uses the Supabase SECRET key, which skips
+// every RLS rule.
 //
 // That is why this file lives in $lib/server: SvelteKit refuses to bundle
 // anything from there into browser code, so the key can never leak to a
@@ -33,6 +34,16 @@ export async function requireMemberManager(supabase) {
 }
 
 /**
+ * A client that uses the secret key. A separate one per call: no cookies,
+ * no session to keep. Only call this after checking the key exists.
+ */
+function adminClient() {
+	return createClient(PUBLIC_SUPABASE_URL, /** @type {string} */ (env.SUPABASE_SECRET_KEY), {
+		auth: { persistSession: false, autoRefreshToken: false }
+	});
+}
+
+/**
  * Sends an invitation email. The person clicks the link, lands on
  * /set-password and chooses a password.
  *
@@ -52,16 +63,32 @@ export async function inviteMember(email) {
 		};
 	}
 
-	// A separate client just for this call: no cookies, no session to keep
-	const admin = createClient(PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
-		auth: { persistSession: false, autoRefreshToken: false }
-	});
-
-	const { data, error } = await admin.auth.admin.inviteUserByEmail(email);
+	const { data, error } = await adminClient().auth.admin.inviteUserByEmail(email);
 
 	if (error) {
 		return { userId: null, error: error.message };
 	}
 
 	return { userId: data.user.id, error: null };
+}
+
+/**
+ * Deletes someone's LOGIN account (the row in auth.users). After this they
+ * can no longer log in.
+ *
+ * Their profile is not deleted by this: the database trigger
+ * handle_user_deleted turns it into a record without a login
+ * (has_account = false). The caller removes that record afterwards.
+ *
+ * @param {string} userId   the account's id (= the profile's id)
+ * @returns {Promise<{ error: string | null }>}
+ */
+export async function deleteAccount(userId) {
+	if (!env.SUPABASE_SECRET_KEY) {
+		return { error: 'SUPABASE_SECRET_KEY is missing in .env' };
+	}
+
+	const { error } = await adminClient().auth.admin.deleteUser(userId);
+
+	return { error: error ? error.message : null };
 }

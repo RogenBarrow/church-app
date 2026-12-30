@@ -58,6 +58,14 @@
 	<p class="notice bg-red-100 text-red-800" role="alert">{form.message}</p>
 {/if}
 
+<!-- Set by the actions that send email (approve, picking a member): who was told -->
+{#if form?.notice}
+	<p class="notice bg-green-100 text-green-800" role="status">
+		<Icon name="check" />
+		{form.notice}
+	</p>
+{/if}
+
 {#if page.url.searchParams.has('copied')}
 	<p class="notice bg-green-100 text-green-800">
 		<Icon name="check" /> Program copied. You are now editing the copy for
@@ -78,7 +86,7 @@
 		{:else}
 			<h1>{data.service.theme ?? data.service.title}</h1>
 		{/if}
-		<p class="mt-1 text-stone-700">
+		<p class="mt-1 text-slate-700">
 			{#if !data.service.is_template}
 				{formatDate(data.service.service_date)} ·
 			{/if}
@@ -146,7 +154,7 @@
 	<form
 		method="POST"
 		action="?/updateDetails"
-		class="card my-4 flex max-w-xl flex-col gap-3"
+		class="card form-grid my-4"
 		use:enhance={() => {
 			return async ({ result, update }) => {
 				await update();
@@ -214,7 +222,7 @@
 		</div>
 	</form>
 {:else}
-	<section class="card my-4 max-w-xl">
+	<section class="card my-4">
 		<div class="flex items-center justify-between gap-2">
 			<h2>Key people</h2>
 			{#if data.profile?.role === 'pastor'}
@@ -223,10 +231,11 @@
 		</div>
 
 		<!-- dl = a list of "name: value" pairs -->
-		<dl class="mt-2 divide-y divide-stone-200 text-sm">
+		<!-- 1 column on a phone, 2 on a tablet, 4 on a wide screen -->
+		<dl class="mt-2 grid grid-cols-1 gap-x-8 text-sm sm:grid-cols-2 xl:grid-cols-4">
 			{#each keyPeople as person}
-				<div class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-					<dt class="w-32 font-medium text-stone-600">{person.role_name}</dt>
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-slate-200 py-2">
+					<dt class="w-32 font-medium text-slate-600">{person.role_name}</dt>
 					<dd class="flex flex-wrap items-center gap-2">
 						{person.person_label ?? '—'}
 						{#if person.profile_id && (isPastor || isLeader)}
@@ -260,10 +269,10 @@
 {#each data.service.service_sections as section}
 	<section class="mt-4">
 		<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-			<h3 class="text-base text-brown-800">
+			<h3 class="text-base">
 				{section.title}
 				{#if section.leader_label}
-					<span class="font-normal text-stone-600"> · {section.leader_label}</span>
+					<span class="font-normal text-slate-600"> · {section.leader_label}</span>
 				{/if}
 			</h3>
 			{#if data.profile?.role === 'pastor'}
@@ -282,7 +291,7 @@
 		</div>
 
 		<div class="table-wrap">
-			<table>
+			<table class="table-stack">
 				<thead>
 					<tr>
 						<th>Time</th>
@@ -331,7 +340,7 @@
 					aria-label="Minutes"
 					placeholder="Minutes"
 					min="0"
-					class="w-24"
+					class="w-28"
 				/>
 				<button><Icon name="plus" /> Add item</button>
 			</form>
@@ -343,8 +352,8 @@
 
 {#if data.profile?.role === 'pastor'}
 	<!-- Everything only the pastor does with the service as a whole, together at the bottom -->
-	<section class="card mt-10 flex max-w-xl flex-col gap-4">
-		<h2>Manage</h2>
+	<section class="card mt-10 grid grid-cols-1 gap-4 lg:grid-cols-2">
+		<h2 class="lg:col-span-2">Manage</h2>
 
 		<form method="POST" action="?/addSection" use:enhance class="flex flex-wrap items-end gap-2">
 			<label class="min-w-36 flex-1">
@@ -391,7 +400,7 @@
 				)
 					event.preventDefault();
 			}}
-			class="border-t border-stone-200 pt-4"
+			class="border-t border-slate-200 pt-4 lg:col-span-2"
 		>
 			<button class="btn-danger">Delete service</button>
 		</form>

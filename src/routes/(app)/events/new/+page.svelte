@@ -14,7 +14,7 @@
 	<p class="notice bg-red-100 text-red-800" role="alert">{form.message}</p>
 {/if}
 
-<form method="POST" use:enhance class="card my-4 flex max-w-md flex-col gap-3">
+<form method="POST" use:enhance class="card form-grid my-4">
 	<label>
 		Title
 		<input type="text" name="title" value={form?.title ?? ''} required />
@@ -27,9 +27,9 @@
 		Location (optional)
 		<input type="text" name="location" value={form?.location ?? ''} />
 	</label>
-	<label>
+	<label class="col-span-full">
 		Description (optional)
 		<textarea name="description" rows="4" value={form?.description ?? ''}></textarea>
 	</label>
-	<button class="btn mt-1 self-start">Create event</button>
+	<button class="btn mt-1">Create event</button>
 </form>

@@ -1,5 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { fail, redirect } from '@sveltejs/kit';
+import { notifyApproved, notifyAssigned } from '$lib/server/notifications';
 
 /**
  * The two columns that say WHO is assigned: the member (profile_id) and the
@@ -284,7 +285,7 @@ export const actions = {
 		return redirect(303, `/services/${newId}?template=1`);
 	},
 
-	updateDetails: async ({ request, locals, params }) => {
+	updateDetails: async ({ request, locals, params, url }) => {
 		const formdata = await request.formData();
 		const title = formdata.get('title');
 		const theme = formdata.get('theme');
@@ -328,6 +329,17 @@ export const actions = {
 		const nameById = {};
 		for (const m of chosenMembers ?? []) nameById[m.id] = m.full_name ?? '';
 
+		// Who has each position NOW, before saving. This form saves all key
+		// people every time, also the ones that didn't change; only someone who
+		// is NEW on a position should get an email.
+		const { data: before } = await locals.supabase
+			.from('service_assignments')
+			.select('id, profile_id, role_name')
+			.in('id', ids.map(String));
+
+		/** @type {{ profile_id: string, role_name: string }[]} */
+		const newPicks = [];
+
 		for (let i = 0; i < ids.length; i++) {
 			const profile_id = profileIds[i] || null;
 
@@ -342,12 +354,24 @@ export const actions = {
 			if (assignmentsError) {
 				return fail(400, { message: assignmentsError.message });
 			}
+
+			const old = before?.find((a) => a.id === ids[i]);
+			if (old && profile_id && profile_id !== old.profile_id) {
+				newPicks.push({ profile_id, role_name: old.role_name });
+			}
 		}
 
-		return { success: true };
+		const { user } = await locals.safeGetSession();
+		const notice = await notifyAssigned(locals.supabase, url.origin, {
+			serviceId: params.id,
+			assignments: newPicks,
+			actorId: user?.id
+		});
+
+		return { success: true, notice };
 	},
 
-	approve: async ({ locals, params }) => {
+	approve: async ({ locals, params, url }) => {
 		const { data: updated, error: approveError } = await locals.supabase
 			.from('services')
 			.update({ status: 'approved' })
@@ -362,7 +386,11 @@ export const actions = {
 			return fail(403, { message: 'Only pastors can approve a service' });
 		}
 
-		return { success: true };
+		// The program is final: everyone who is on it gets an email.
+		// (A failed email never undoes the approval; `notice` says how it went.)
+		const notice = await notifyApproved(locals.supabase, url.origin, params.id);
+
+		return { success: true, notice };
 	},
 
 	// draft → submitted (leaders and pastors). The database function checks who may.
@@ -379,7 +407,7 @@ export const actions = {
 	},
 
 	// A position in a team, e.g. "Keys" in Worship, optionally with a member already picked
-	addAssignment: async ({ request, locals, params }) => {
+	addAssignment: async ({ request, locals, params, url }) => {
 		const formdata = await request.formData();
 		const team_id = formdata.get('team_id');
 		const role_name = formdata.get('role_name');
@@ -416,11 +444,19 @@ export const actions = {
 			return fail(400, { message: insertError.message });
 		}
 
-		return { success: true };
+		// A member was picked right away: tell them
+		const { user } = await locals.safeGetSession();
+		const notice = await notifyAssigned(locals.supabase, url.origin, {
+			serviceId: params.id,
+			assignments: [{ profile_id: person.profile_id, role_name: role_name.trim() }],
+			actorId: user?.id
+		});
+
+		return { success: true, notice };
 	},
 
 	// Pick (or clear) the member for one team position
-	assignMember: async ({ request, locals }) => {
+	assignMember: async ({ request, locals, params, url }) => {
 		const formdata = await request.formData();
 		const assignment_id = formdata.get('assignment_id');
 
@@ -430,11 +466,18 @@ export const actions = {
 
 		const person = await findPerson(locals.supabase, formdata.get('profile_id'));
 
+		// Who had this position until now? (To email only someone who is new on it.)
+		const { data: before } = await locals.supabase
+			.from('service_assignments')
+			.select('profile_id')
+			.eq('id', assignment_id)
+			.maybeSingle();
+
 		const { data: updated, error: updateError } = await locals.supabase
 			.from('service_assignments')
 			.update(person)
 			.eq('id', assignment_id)
-			.select('id');
+			.select('id, role_name');
 
 		if (updateError) {
 			return fail(400, { message: updateError.message });
@@ -447,7 +490,18 @@ export const actions = {
 			});
 		}
 
-		return { success: true };
+		// Someone else than before was picked: tell them
+		let notice = '';
+		if (person.profile_id && person.profile_id !== before?.profile_id) {
+			const { user } = await locals.safeGetSession();
+			notice = await notifyAssigned(locals.supabase, url.origin, {
+				serviceId: params.id,
+				assignments: [{ profile_id: person.profile_id, role_name: updated[0].role_name }],
+				actorId: user?.id
+			});
+		}
+
+		return { success: true, notice };
 	},
 
 	deleteAssignment: async ({ request, locals }) => {

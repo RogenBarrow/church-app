@@ -15,7 +15,7 @@
 
 <!-- A label AROUND its input: clicking the text puts the cursor in the field,
      and layout.css puts the text above the field -->
-<form method="POST" class="card my-4 flex max-w-md flex-col gap-3">
+<form method="POST" class="card form-grid my-4">
 	<label>
 		Date
 		<input type="date" name="service_date" id="service_date" />
@@ -44,5 +44,5 @@
 		Close church
 		<input type="text" name="close_church" id="close_church" />
 	</label>
-	<button class="btn mt-1 self-start">Create</button>
+	<button class="btn mt-1">Create</button>
 </form>

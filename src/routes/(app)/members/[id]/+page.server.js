@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { roleLabels } from '$lib/labels';
 import { canManageMembers } from '$lib/roles';
-import { canInvite, inviteMember, requireMemberManager } from '$lib/server/invite';
+import { canInvite, deleteAccount, inviteMember, requireMemberManager } from '$lib/server/invite';
 import { today } from '$lib/dates';
 import { looksLikeEmail, memberColumns, memberFields, readMemberFields } from '$lib/memberFields';
 
@@ -65,7 +65,8 @@ export const load = async ({ locals, params, parent }) => {
 	const member = /** @type {any} */ (memberResult.data);
 
 	return {
-		// Can this server send invitations at all? (needs the secret key in .env)
+		// Can this server send invitations, and delete login accounts, at all?
+		// (both need the secret key in .env)
 		canInvite: canManage && canInvite(),
 		member: {
 			id: /** @type {string} */ (member.id),
@@ -168,8 +169,62 @@ export const actions = {
 		redirect(303, `/members/${userId}?invited=1`);
 	},
 
-	// Remove a record-only member. Accounts can't be removed here (RLS refuses).
+	// Pastors and administrators remove a member.
+	//
+	//   without a login  → the profile row is deleted. RLS allows that.
+	//   with a login     → first the login account is deleted (secret key),
+	//                      which turns the profile into a record without a
+	//                      login (trigger handle_user_deleted); then that
+	//                      record is deleted like any other.
+	//
+	// With the profile go their team memberships, blockout dates and event
+	// answers (on delete cascade). Their positions on services stay, without
+	// a person (on delete set null).
 	remove: async ({ locals, params }) => {
+		// The secret key skips RLS, so everything is checked here first, with
+		// answers from the database (never from the form or the page data)
+		if (!(await requireMemberManager(locals.supabase))) {
+			return fail(403, { message: 'Only pastors and administrators can remove members' });
+		}
+
+		const { user } = await locals.safeGetSession();
+
+		const [{ data: target }, { data: me }] = await Promise.all([
+			locals.supabase
+				.from('profiles')
+				.select('id, role, has_account')
+				.eq('id', params.id)
+				.maybeSingle(),
+			locals.supabase.from('profiles').select('role').eq('id', user?.id).maybeSingle()
+		]);
+
+		if (!target) {
+			return fail(404, { message: 'Member not found' });
+		}
+
+		if (target.has_account) {
+			// Removing your own account would log you out for good, and could
+			// leave the church without a pastor
+			if (target.id === user?.id) {
+				return fail(400, { message: "You can't remove yourself" });
+			}
+
+			// An administrator manages the members, but may not remove a pastor
+			// or another administrator: that would be a way around "only pastors
+			// decide who has which role"
+			if (target.role !== 'member' && me?.role !== 'pastor') {
+				return fail(403, {
+					message: 'Only a pastor can remove a pastor or an administrator'
+				});
+			}
+
+			const { error: accountError } = await deleteAccount(target.id);
+
+			if (accountError) {
+				return fail(400, { message: `The login account could not be removed: ${accountError}` });
+			}
+		}
+
 		const { data: deleted, error: deleteError } = await locals.supabase
 			.from('profiles')
 			.delete()
@@ -181,9 +236,10 @@ export const actions = {
 		}
 
 		if (deleted.length === 0) {
-			return fail(403, {
-				message:
-					'Only pastors and administrators can remove members, and only members without an account'
+			return fail(400, {
+				message: target.has_account
+					? 'The login account is removed, but the member is still on the list. Try "Remove member" again.'
+					: 'The member could not be removed'
 			});
 		}
 

@@ -82,24 +82,33 @@ export const load = async ({ locals, params, parent }) => {
 export const actions = {
 	addMember: async ({ request, locals, params }) => {
 		const formdata = await request.formData();
-		const profile_id = formdata.get('profile_id');
+		// The pop-up has one tick box per person, all with name="profile_id".
+		// getAll returns every ticked one (get would return only the first).
+		const profileIds = /** @type {string[]} */ (
+			formdata.getAll('profile_id').filter((value) => typeof value === 'string' && value)
+		);
 
-		if (typeof profile_id !== 'string' || !profile_id) {
-			return fail(400, { message: 'Pick a member to add' });
+		if (profileIds.length === 0) {
+			return fail(400, { message: 'Pick at least one member to add' });
 		}
 
+		// insert() with a list adds all the rows in one go: either they all
+		// succeed, or (on an error) none of them is added
 		const { error: insertError } = await locals.supabase
 			.from('team_members')
-			.insert({ team_id: params.id, profile_id });
+			.insert(profileIds.map((profile_id) => ({ team_id: params.id, profile_id })));
 
 		if (insertError) {
 			return fail(400, {
 				message:
-					insertError.code === '23505' ? 'That person is already in the team' : insertError.message
+					insertError.code === '23505'
+						? 'One of these people is already in the team'
+						: insertError.message
 			});
 		}
 
-		return { success: true };
+		// added: how many, for the green message on the page
+		return { success: true, added: profileIds.length };
 	},
 
 	removeMember: async ({ request, locals, params }) => {

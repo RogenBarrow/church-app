@@ -1,0 +1,22 @@
+# What `COPY . .` in the Dockerfile must NOT copy into the image.
+
+# Installed / built inside the image itself
+node_modules
+.svelte-kit
+build
+
+# Secrets: never baked into an image (compose passes them when the container starts)
+.env
+.env.*
+!.env.example
+
+# Not needed to run the app (docs/ also holds real names)
+.git
+.claude
+.vscode
+docs
+supabase
+*.md
+Dockerfile
+.dockerignore
+compose.yaml

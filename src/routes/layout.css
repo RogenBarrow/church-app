@@ -13,11 +13,17 @@
    A Tailwind utility on an element always wins over these layers
    (and the components layer always wins over the base layer).
 
-   Colour roles:
-     brand   the purple of the logo: main buttons, links, table headers
-     accent  orange: things that need attention (waiting, draft) and the focus ring
-     brown   section headings and warm details
-     stone   Tailwind's warm grey: borders, backgrounds, quiet text
+   Colours come from the ARISE brand guideline (orange, white, blue, navy):
+     brand-900  navy #002E53: the logo, titles, the main (filled) buttons
+     brand-500  blue #0F92DC: focus on a field, highlights, the login background
+     brand-…    the other steps: links (700), table headers and hover (50/100)
+     accent     orange #FF6F0D: things that need attention (waiting, draft),
+                the line under the current menu link, the focus ring
+     slate      Tailwind's blue-grey: borders, backgrounds, quiet text
+
+   Why not white text on the bright blue or the orange? Too little contrast
+   to read comfortably (3.4:1 and 2.8:1; the rule for text is 4.5:1). So
+   filled buttons are navy, and blue/orange are used for areas and accents.
      green / red   only for "went well" and "went wrong / dangerous"
 
    Named classes you can use on a page:
@@ -26,6 +32,10 @@
      .panel         dashed box for an "add something" form
      .list          a <ul> as a white box with a line between the rows
      .table-wrap    white box around a <table>; scrolls sideways when too wide
+     .table-stack   on a <table>: on a phone every row becomes a small card
+     .form-grid     a form with its fields in 1, 2 or 3 columns (by screen width)
+     .dialog        on a <dialog>: a pop-up card over the dimmed page
+     .file-input    on an <input type="file">
      .badge         small pill for a status (colours come from $lib/labels)
      .notice        message bar (add bg-green-100 text-green-800, …)
      .page-header   title on the left, actions on the right
@@ -34,42 +44,45 @@
    ────────────────────────────────────────────────────────────── */
 
 @theme {
-	/* Figtree is loaded in src/app.html; without internet the system font is used */
-	--font-sans: 'Figtree', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	/* The brand font is Avenir. It is a paid font that Apple devices have
+	   built in (as "Avenir Next" and "Avenir"), so Macs and iPhones show the
+	   real thing. Everything else gets Nunito Sans, the closest free
+	   look-alike, loaded in src/app.html. */
+	--font-sans:
+		'Avenir Next', Avenir, 'Nunito Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+		sans-serif;
 
-	/* 600 is the exact colour of the logo (#52548a); the rest are tints and shades of it */
-	--color-brand-50: #f4f4fa;
-	--color-brand-100: #e8e8f3;
-	--color-brand-200: #d2d3e8;
-	--color-brand-300: #b0b1d3;
-	--color-brand-400: #8789b9;
-	--color-brand-500: #696ba3;
-	--color-brand-600: #52548a;
-	--color-brand-700: #434570;
-	--color-brand-800: #37385b;
-	--color-brand-900: #2a2b45;
+	/* The two blues of the brand guideline:
+	     500 = #0F92DC, the bright blue    900 = #002E53, the navy of the logo
+	   The other steps are tints and shades in between. */
+	--color-brand-50: #eef8fe;
+	--color-brand-100: #d9effc;
+	--color-brand-200: #b5e0f9;
+	--color-brand-300: #7fc9f3;
+	--color-brand-400: #41adea;
+	--color-brand-500: #0f92dc;
+	--color-brand-600: #0b79bb;
+	--color-brand-700: #0a6096;
+	--color-brand-800: #064472;
+	--color-brand-900: #002e53;
+	--color-brand-950: #001f3a;
 
-	--color-accent-50: #fff7ed;
-	--color-accent-100: #ffedd5;
-	--color-accent-200: #fed7aa;
-	--color-accent-500: #f97316;
-	--color-accent-600: #ea580c;
-	--color-accent-700: #c2410c;
-	--color-accent-800: #9a3412;
-
-	--color-brown-50: #f8f3ee;
-	--color-brown-100: #ede2d6;
-	--color-brown-200: #dcc7b3;
-	--color-brown-600: #7b5236;
-	--color-brown-700: #624029;
-	--color-brown-800: #4a301f;
-	--color-brown-900: #33210f;
+	/* 500 = #FF6F0D, the orange of the brand guideline */
+	--color-accent-50: #fff4eb;
+	--color-accent-100: #ffe5cf;
+	--color-accent-200: #ffc99e;
+	--color-accent-300: #ffa564;
+	--color-accent-400: #ff8834;
+	--color-accent-500: #ff6f0d;
+	--color-accent-600: #e25a00;
+	--color-accent-700: #b54700;
+	--color-accent-800: #8a3600;
 }
 
 @layer base {
 	body {
-		background-color: var(--color-stone-100);
-		color: var(--color-stone-900);
+		background-color: var(--color-slate-100);
+		color: var(--color-slate-900);
 		line-height: 1.5;
 		-webkit-font-smoothing: antialiased;
 	}
@@ -78,9 +91,9 @@
 	h1 {
 		font-size: var(--text-2xl);
 		line-height: 1.25;
-		font-weight: 700;
-		letter-spacing: -0.015em;
-		color: var(--color-stone-950);
+		font-weight: 800;
+		letter-spacing: -0.01em;
+		color: var(--color-brand-900);
 		/* a title that needs two lines gets two lines of about the same length */
 		text-wrap: balance;
 	}
@@ -88,15 +101,15 @@
 	h2 {
 		font-size: var(--text-lg);
 		font-weight: 700;
-		color: var(--color-brown-800);
+		color: var(--color-brand-900);
 	}
 
 	h3 {
 		font-weight: 600;
-		color: var(--color-brown-700);
+		color: var(--color-brand-900);
 	}
 
-	/* Links in the page are purple AND underlined: colour alone is not
+	/* Links in the page are blue AND underlined: colour alone is not
 	   enough for someone who doesn't see colours well */
 	main a {
 		color: var(--color-brand-700);
@@ -136,17 +149,18 @@
 	}
 
 	/* ── Form fields ── (the forms plugin gives the starting point) */
-	input:not([type='checkbox'], [type='radio'], [type='hidden']),
-	select,
-	textarea {
+	/* :is(…) makes the whole list as "strong" as its strongest part. Without
+	   it, the plugin's own rule for select and textarea (which comes later in
+	   the CSS) would win, and those two would look different from an input. */
+	:is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
 		min-height: 2.5rem;
 		max-width: 100%;
 		border-radius: var(--radius-md);
-		border-color: var(--color-stone-300);
+		border-color: var(--color-slate-300);
 		background-color: white;
 		/* 16px on phones: with smaller text iOS zooms in when you tap a field */
 		font-size: var(--text-base);
-		color: var(--color-stone-900);
+		color: var(--color-slate-900);
 		transition:
 			border-color 150ms,
 			box-shadow 150ms;
@@ -159,25 +173,23 @@
 	input:not([type='checkbox'], [type='radio']):hover:not(:disabled, :focus),
 	select:hover:not(:disabled, :focus),
 	textarea:hover:not(:disabled, :focus) {
-		border-color: var(--color-stone-400);
+		border-color: var(--color-slate-400);
 	}
 
-	input:not([type='checkbox'], [type='radio']):focus,
-	select:focus,
-	textarea:focus {
+	:is(input:not([type='checkbox'], [type='radio']), select, textarea):focus {
 		border-color: var(--color-brand-500);
 		--tw-ring-color: var(--color-brand-500);
 	}
 
 	input:disabled {
-		background-color: var(--color-stone-100);
-		color: var(--color-stone-600);
+		background-color: var(--color-slate-100);
+		color: var(--color-slate-600);
 	}
 
 	/* (`body …` only to outrank the forms plugin's own placeholder colour) */
 	body input::placeholder,
 	body textarea::placeholder {
-		color: var(--color-stone-500);
+		color: var(--color-slate-500);
 		opacity: 1;
 	}
 
@@ -185,7 +197,7 @@
 	input[type='radio'] {
 		height: 1.125rem;
 		width: 1.125rem;
-		border-color: var(--color-stone-400);
+		border-color: var(--color-slate-400);
 		color: var(--color-brand-600);
 	}
 
@@ -196,7 +208,7 @@
 	label {
 		font-size: var(--text-sm);
 		font-weight: 500;
-		color: var(--color-stone-700);
+		color: var(--color-slate-700);
 	}
 
 	/* <label>Name <input /></label> → the text sits above the field.
@@ -207,6 +219,17 @@
 		gap: 0.25rem;
 	}
 
+	/* On a phone every field is as wide as the screen: easier to tap and
+	   to type in. (A width utility such as w-24 still wins.) */
+	@media (width < 40rem) {
+		input:not([type='checkbox'], [type='radio'], [type='hidden']),
+		select,
+		textarea,
+		label:has(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
+			width: 100%;
+		}
+	}
+
 	/* ── Tables ── light header, one line under each row */
 	table {
 		border-collapse: collapse;
@@ -215,7 +238,7 @@
 
 	th,
 	td {
-		border-color: var(--color-stone-200);
+		border-color: var(--color-slate-200);
 		padding: 0.5rem 0.75rem;
 		text-align: left;
 		vertical-align: top;
@@ -233,7 +256,7 @@
 	}
 
 	td {
-		border-bottom: 1px solid var(--color-stone-200);
+		border-bottom: 1px solid var(--color-slate-200);
 	}
 
 	tbody tr:hover {
@@ -273,30 +296,30 @@
 
 	button:not([class]),
 	.btn {
-		border-color: var(--color-brand-600);
-		background-color: var(--color-brand-600);
+		border-color: var(--color-brand-900);
+		background-color: var(--color-brand-900);
 		color: white;
 		box-shadow: var(--shadow-xs);
 	}
 
 	button:not([class]):hover:not(:disabled),
 	.btn:hover:not(:disabled) {
-		border-color: var(--color-brand-700);
-		background-color: var(--color-brand-700);
+		border-color: var(--color-brand-800);
+		background-color: var(--color-brand-800);
 		color: white;
 	}
 
 	button:not([class]):active:not(:disabled),
 	.btn:active:not(:disabled) {
-		border-color: var(--color-brand-800);
-		background-color: var(--color-brand-800);
+		border-color: var(--color-brand-950);
+		background-color: var(--color-brand-950);
 	}
 
 	button[type='button']:not([class]),
 	.btn-secondary {
-		border-color: var(--color-stone-300);
+		border-color: var(--color-slate-300);
 		background-color: white;
-		color: var(--color-stone-800);
+		color: var(--color-slate-800);
 		box-shadow: var(--shadow-xs);
 	}
 
@@ -333,12 +356,12 @@
 		align-items: center;
 		justify-content: center;
 		border-radius: var(--radius-md);
-		border: 1px solid var(--color-stone-300);
+		border: 1px solid var(--color-slate-300);
 		background-color: white;
 		padding: 0 0.5rem;
 		font-size: var(--text-sm);
 		font-weight: 500;
-		color: var(--color-stone-700);
+		color: var(--color-slate-700);
 		transition:
 			background-color 150ms,
 			border-color 150ms,
@@ -369,7 +392,7 @@
 	/* ── Boxes ── */
 	.card {
 		border-radius: var(--radius-lg);
-		border: 1px solid var(--color-stone-200);
+		border: 1px solid var(--color-slate-200);
 		background-color: white;
 		padding: 1rem;
 		box-shadow: var(--shadow-xs);
@@ -383,8 +406,8 @@
 	   "something new goes here" and not as existing content */
 	.panel {
 		border-radius: var(--radius-lg);
-		border: 1px dashed var(--color-stone-300);
-		background-color: var(--color-stone-50);
+		border: 1px dashed var(--color-slate-300);
+		background-color: var(--color-slate-50);
 		padding: 0.75rem;
 	}
 
@@ -392,7 +415,7 @@
 	.list {
 		overflow: hidden;
 		border-radius: var(--radius-lg);
-		border: 1px solid var(--color-stone-200);
+		border: 1px solid var(--color-slate-200);
 		background-color: white;
 		box-shadow: var(--shadow-xs);
 	}
@@ -402,7 +425,7 @@
 	}
 
 	.list > li + li {
-		border-top: 1px solid var(--color-stone-200);
+		border-top: 1px solid var(--color-slate-200);
 	}
 
 	/* <div class="table-wrap"><table>…: a wide table scrolls sideways inside
@@ -410,7 +433,7 @@
 	.table-wrap {
 		overflow-x: auto;
 		border-radius: var(--radius-lg);
-		border: 1px solid var(--color-stone-200);
+		border: 1px solid var(--color-slate-200);
 		background-color: white;
 		box-shadow: var(--shadow-xs);
 	}
@@ -428,8 +451,176 @@
 	   sheet. Used by the print view. */
 	.table-grid th,
 	.table-grid td {
-		border: 1px solid var(--color-stone-400);
+		border: 1px solid var(--color-slate-400);
 		padding: 0.25rem 0.5rem;
+	}
+
+	/* <table class="table-stack">: a table with many columns doesn't fit on
+	   a phone. Below 640px every row becomes a small card instead:
+
+	     TIME     08:30 – 08:45
+	     ACTION   Welcome
+	     WHO      Ana
+
+	   The name on the left comes from the cell itself:
+	   <td data-label="Time">. A cell without data-label (the buttons)
+	   is shown as it is. `screen`: paper keeps the normal table. */
+	@media screen and (width < 40rem) {
+		/* the header row: gone from the screen, still there for screen readers */
+		.table-stack thead {
+			position: absolute;
+			height: 1px;
+			width: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		.table-stack tr {
+			display: block;
+			border-bottom: 1px solid var(--color-slate-200);
+			padding-block: 0.5rem;
+		}
+
+		.table-stack tbody tr:last-child {
+			border-bottom: 0;
+		}
+
+		.table-stack td {
+			display: block;
+			border: 0;
+			padding: 0.25rem 0.75rem;
+		}
+
+		.table-stack td[data-label] {
+			position: relative;
+			min-height: 1.75rem;
+			padding-left: 7.25rem;
+		}
+
+		.table-stack td[data-label]::before {
+			content: attr(data-label);
+			position: absolute;
+			top: 0.4rem;
+			left: 0.75rem;
+			width: 6rem;
+			overflow: hidden;
+			font-size: var(--text-xs);
+			font-weight: 700;
+			letter-spacing: 0.04em;
+			text-overflow: ellipsis;
+			text-transform: uppercase;
+			white-space: nowrap;
+			color: var(--color-brand-800);
+		}
+
+		/* nothing filled in → no line for it */
+		.table-stack td[data-label]:empty {
+			display: none;
+		}
+
+		/* Together with table-grid (the print view): no lines around the
+		   cells on a phone, just the line between the cards */
+		.table-grid.table-stack {
+			border-radius: var(--radius-lg);
+			border: 1px solid var(--color-slate-200);
+			overflow: hidden;
+		}
+	}
+
+	/* <form class="form-grid">: the fields (every <label>) next to each other,
+	   as many as fit: 1 on a phone, 2 on a tablet, 3 on a wide screen.
+	   Everything that is not a label (a heading, a text, the buttons) gets
+	   a whole row. A field that needs the whole row: class="col-span-full". */
+	.form-grid {
+		display: grid;
+		/* minmax(0, …): a column may never grow wider than the screen,
+		   whatever is inside it */
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+		gap: 0.75rem 1rem;
+
+		@media (width >= 40rem) {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		@media (width >= 80rem) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.form-grid > :not(label) {
+		grid-column: 1 / -1;
+	}
+
+	/* a button on its own keeps its own width instead of filling the row */
+	.form-grid > button {
+		justify-self: start;
+	}
+
+	/* <dialog class="dialog">: a pop-up card in the middle of the screen, on
+	   top of the dimmed page. Open it with dialog.showModal() (see the
+	   availability page). The padding goes on the content inside it, so that
+	   a click next to the card can be told apart from a click on the card. */
+	.dialog {
+		margin: auto;
+		width: min(100% - 2rem, 28rem);
+		max-height: calc(100dvh - 2rem);
+		overflow-y: auto;
+		border-radius: var(--radius-xl);
+		background-color: white;
+		color: var(--color-slate-900);
+		box-shadow: var(--shadow-xl);
+	}
+
+	/* class="dialog dialog-wide": for a form with many fields */
+	.dialog-wide {
+		width: min(100% - 2rem, 44rem);
+	}
+
+	/* the dimmed page behind it: the navy of the brand, half see-through */
+	.dialog::backdrop {
+		background-color: color-mix(in srgb, var(--color-brand-950) 55%, transparent);
+	}
+
+	/* it rises a little while it appears, so you see where it came from */
+	.dialog[open] {
+		animation: dialog-in 180ms ease-out;
+	}
+
+	@keyframes dialog-in {
+		from {
+			opacity: 0;
+			transform: translateY(0.75rem) scale(0.98);
+		}
+	}
+
+	/* <input type="file" class="file-input">: a dashed box ("drop or choose a
+	   file here"), and the browser's own "Choose file" button inside it made
+	   to look like our outlined button */
+	.file-input {
+		width: 100%;
+		cursor: pointer;
+		border: 1px dashed var(--color-slate-400);
+		background-color: var(--color-slate-50);
+		padding: 0.75rem;
+	}
+
+	.file-input::file-selector-button {
+		margin-right: 0.75rem;
+		cursor: pointer;
+		border-radius: var(--radius-md);
+		border: 1px solid var(--color-slate-300);
+		background-color: white;
+		padding: 0.375rem 0.875rem;
+		font-size: var(--text-sm);
+		font-weight: 600;
+		color: var(--color-slate-800);
+	}
+
+	.file-input:hover::file-selector-button {
+		border-color: var(--color-brand-400);
+		background-color: var(--color-brand-50);
+		color: var(--color-brand-800);
 	}
 
 	/* ── Small pieces ── */
@@ -481,7 +672,7 @@
 		font-size: var(--text-sm);
 		font-weight: 500;
 		text-decoration: none;
-		color: var(--color-stone-600);
+		color: var(--color-slate-600);
 	}
 
 	.back-link:hover {
@@ -490,7 +681,7 @@
 
 	.muted {
 		font-size: var(--text-sm);
-		color: var(--color-stone-600);
+		color: var(--color-slate-600);
 	}
 
 	/* The little SVG drawings from $lib/components/Icon.svelte.
@@ -511,7 +702,7 @@
 		z-index: 50;
 		transform: translateY(-200%);
 		border-radius: var(--radius-md);
-		background-color: var(--color-brand-700);
+		background-color: var(--color-brand-900);
 		padding: 0.5rem 0.875rem;
 		font-size: var(--text-sm);
 		font-weight: 600;
@@ -553,6 +744,6 @@
 	/* Darker lines on paper, and smaller cells so more fits on a page */
 	th,
 	td {
-		border-color: var(--color-stone-400);
+		border-color: var(--color-slate-400);
 	}
 }

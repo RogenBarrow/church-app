@@ -4,12 +4,14 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
-		<!-- The Figtree font (see --font-sans in src/routes/layout.css).
-		     display=swap: the text is shown in the system font until Figtree has loaded. -->
+		<!-- Nunito Sans: the stand-in for the brand font Avenir on devices that
+		     don't have Avenir (see --font-sans in src/routes/layout.css). A browser
+		     that has Avenir never downloads it.
+		     display=swap: the text is shown in the system font until it has loaded. -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800&display=swap"
 			rel="stylesheet"
 		/>
 		%sveltekit.head%

@@ -23,6 +23,21 @@
 	// Blockout dates are for the people who schedule: pastors and team leaders
 	let seesAvailability = $derived(isPastor || data.ledTeamIds.length > 0);
 	let editing = $state(false);
+
+	// ── Removing this member ──
+	let isSelf = $derived(data.member.id === data.user?.id);
+	// An administrator may not remove a pastor or another administrator
+	let outranksMe = $derived(data.member.has_account && data.member.role !== 'member' && !isPastor);
+	// Deleting a login account needs the secret key on the server (the same
+	// one invitations need). A member without a login can always be removed.
+	let needsSecretKey = $derived(data.member.has_account && !data.canInvite);
+	let canRemove = $derived(canManage && !isSelf && !outranksMe && !needsSecretKey);
+
+	let removeQuestion = $derived(
+		data.member.has_account
+			? `Remove ${data.member.full_name ?? 'this member'}?\n\nTheir login is deleted, so they can no longer log in. They are taken out of their teams, and their blockout dates and event answers are deleted. Their positions on services become open.\n\nThis cannot be undone.`
+			: 'Remove this member from the list? This cannot be undone.'
+	);
 </script>
 
 <a href="/members" class="back-link"><Icon name="chevron-left" /> Members</a>
@@ -56,13 +71,13 @@
 
 <!-- Wide screen: details on the left (2/3), everything about this member's
      activity on the right (1/3). Phone: one column. -->
-<div class="mt-4 grid items-start gap-4 lg:grid-cols-3">
+<div class="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
 	<div class="flex flex-col gap-4 lg:col-span-2">
 		{#if editing}
 			<form
 				method="POST"
 				action="?/updateDetails"
-				class="card flex flex-col gap-3"
+				class="card form-grid"
 				use:enhance={() => {
 					return async ({ result, update }) => {
 						await update({ reset: false });
@@ -87,10 +102,10 @@
 				</div>
 
 				<!-- Phone: label above value. From sm (640px): label left, value right. -->
-				<dl class="mt-2 divide-y divide-stone-200 text-sm">
+				<dl class="mt-2 divide-y divide-slate-200 text-sm">
 					{#each memberFields as field (field.name)}
 						<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
-							<dt class="font-medium text-stone-600">{field.label}</dt>
+							<dt class="font-medium text-slate-600">{field.label}</dt>
 							<dd class="whitespace-pre-line">
 								{(field.type === 'date'
 									? formatShortDate(data.member.details[field.name])
@@ -99,15 +114,15 @@
 						</div>
 					{/each}
 					<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
-						<dt class="font-medium text-stone-600">Login</dt>
+						<dt class="font-medium text-slate-600">Login</dt>
 						<dd>{data.member.has_account ? 'Has an account' : 'No account (record only)'}</dd>
 					</div>
 					<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
-						<dt class="font-medium text-stone-600">App role</dt>
+						<dt class="font-medium text-slate-600">App role</dt>
 						<dd>{roleLabels[data.member.role]}</dd>
 					</div>
 					<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
-						<dt class="font-medium text-stone-600">Joined</dt>
+						<dt class="font-medium text-slate-600">Joined</dt>
 						<dd>{formatDateTime(data.member.created_at)}</dd>
 					</div>
 				</dl>
@@ -158,7 +173,7 @@
 	<div class="flex flex-col gap-4">
 		<section class="card">
 			<h2>Teams</h2>
-			<ul class="mt-1 divide-y divide-stone-200 text-sm">
+			<ul class="mt-1 divide-y divide-slate-200 text-sm">
 				{#each data.teams as team (team.id)}
 					<li class="flex flex-wrap items-center justify-between gap-2 py-2">
 						<a href="/teams/{team.id}">{team.name}</a>
@@ -174,7 +189,7 @@
 
 		<section class="card">
 			<h2>Upcoming assignments</h2>
-			<ul class="mt-1 divide-y divide-stone-200 text-sm">
+			<ul class="mt-1 divide-y divide-slate-200 text-sm">
 				{#each data.assignments as assignment (assignment.id)}
 					<li class="py-2">
 						<a href="/services/{assignment.service.id}">
@@ -197,7 +212,7 @@
 		{#if seesAvailability}
 			<section class="card">
 				<h2>Blockout dates</h2>
-				<ul class="mt-1 divide-y divide-stone-200 text-sm">
+				<ul class="mt-1 divide-y divide-slate-200 text-sm">
 					{#each data.blocks as block (block.id)}
 						<li class="py-2">
 							{formatDate(block.starts_on)} – {formatDate(block.ends_on)}
@@ -213,7 +228,7 @@
 		{#if isPastor}
 			<section class="card">
 				<h2>Event answers</h2>
-				<ul class="mt-1 divide-y divide-stone-200 text-sm">
+				<ul class="mt-1 divide-y divide-slate-200 text-sm">
 					{#each data.rsvps as rsvp (rsvp.event.id)}
 						<li class="py-2">
 							<a href="/events/{rsvp.event.id}">{rsvp.event.title}</a>
@@ -234,17 +249,35 @@
 	</div>
 </div>
 
-{#if canManage && !data.member.has_account}
-	<form
-		method="POST"
-		action="?/remove"
-		use:enhance
-		onsubmit={(event) => {
-			if (!confirm('Remove this member from the list? This cannot be undone.'))
-				event.preventDefault();
-		}}
-		class="mt-10 border-t border-stone-200 pt-4"
-	>
-		<button class="btn-danger">Remove member</button>
-	</form>
+{#if canManage}
+	<!-- Removing sits apart, at the very bottom: it must not be hit by accident.
+	     When it isn't possible, say why instead of silently hiding the button. -->
+	<section class="mt-10 border-t border-slate-200 pt-4">
+		{#if canRemove}
+			<form
+				method="POST"
+				action="?/remove"
+				use:enhance
+				onsubmit={(event) => {
+					if (!confirm(removeQuestion)) event.preventDefault();
+				}}
+			>
+				<button class="btn-danger">Remove member</button>
+			</form>
+			{#if data.member.has_account}
+				<p class="muted mt-2 max-w-prose">
+					This also deletes their login. To only take someone out of a team, use the team's page.
+				</p>
+			{/if}
+		{:else if isSelf}
+			<p class="muted">You can't remove yourself. Another pastor or administrator can.</p>
+		{:else if outranksMe}
+			<p class="muted">Only a pastor can remove a pastor or an administrator.</p>
+		{:else}
+			<p class="muted max-w-prose">
+				This member has a login, and removing a login is not set up on this server yet
+				(SUPABASE_SECRET_KEY is missing in .env).
+			</p>
+		{/if}
+	</section>
 {/if}

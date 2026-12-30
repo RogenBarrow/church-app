@@ -72,7 +72,7 @@
 					aria-label="Minutes"
 					placeholder="Minutes"
 					min="0"
-					class="w-24"
+					class="w-28"
 					value={item.duration_min ?? ''}
 				/>
 
@@ -83,8 +83,13 @@
 	</tr>
 {:else}
 	<tr class="break-inside-avoid">
-		<!-- tabular-nums: every digit is equally wide, so the times line up under each other -->
-		<td class={['whitespace-nowrap tabular-nums', { 'font-bold text-red-700': time.overlap }]}>
+		<!-- data-label: on a phone the table becomes a card per row, and this is
+		     the name shown in front of the value (see .table-stack in layout.css).
+		     tabular-nums: every digit is equally wide, so the times line up under each other -->
+		<td
+			data-label="Time"
+			class={['whitespace-nowrap tabular-nums', { 'font-bold text-red-700': time.overlap }]}
+		>
 			{#if item.duration_min}
 				{formatMinutes(time.start)} – {formatMinutes(time.end)}
 			{:else}
@@ -103,11 +108,11 @@
 				</span>
 			{/if}
 		</td>
-		<td class="whitespace-pre-line">{item.action}</td>
-		<td class="whitespace-pre-line">{item.who}</td>
-		<td class="whitespace-pre-line">{item.sound}</td>
-		<td class="whitespace-pre-line">{item.screen}</td>
-		<td class="tabular-nums">{item.duration_min}</td>
+		<td data-label="Action" class="whitespace-pre-line">{item.action}</td>
+		<td data-label="Who" class="whitespace-pre-line">{item.who}</td>
+		<td data-label="Sound" class="whitespace-pre-line">{item.sound}</td>
+		<td data-label="Screen" class="whitespace-pre-line">{item.screen}</td>
+		<td data-label="Minutes" class="tabular-nums">{item.duration_min}</td>
 		{#if canEdit}
 			<td>
 				<div class="flex items-center gap-1">

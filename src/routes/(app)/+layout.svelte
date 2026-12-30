@@ -47,8 +47,11 @@
 <!-- The first thing a keyboard user reaches with Tab: skips the menu -->
 <a href="#main" class="skip-link">Skip to content</a>
 
-<header class="border-b border-stone-200 bg-white print:hidden">
-	<div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2">
+<!-- The blue line along the top is the brand blue -->
+<header class="border-t-4 border-b border-t-brand-500 border-b-slate-200 bg-white print:hidden">
+	<!-- No max-width: the app uses the whole width of the screen.
+	     The space at the sides grows with the screen: px-4 → sm:px-6 → lg:px-8. -->
+	<div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
 		<a href="/" class="shrink-0 rounded-md">
 			<img src={logo} alt="ARISE, to the home page" width="101" height="36" class="h-9 w-auto" />
 		</a>
@@ -83,8 +86,8 @@
 						class={[
 							'rounded-md border-b-2 px-3 py-2.5 text-sm font-medium transition-colors lg:px-2.5 lg:py-1.5',
 							isActive(link.href)
-								? 'border-accent-500 bg-brand-50 font-semibold text-brand-800'
-								: 'border-transparent text-stone-700 hover:bg-stone-100 hover:text-stone-950'
+								? 'border-accent-500 bg-brand-50 font-semibold text-brand-900'
+								: 'border-transparent text-slate-700 hover:bg-slate-100 hover:text-slate-950'
 						]}
 					>
 						{link.label}
@@ -94,14 +97,14 @@
 
 			<!-- Profile and logout: apart from the menu links (a line on a phone, the far right on a wide screen) -->
 			<div
-				class="flex items-center justify-between gap-3 border-t border-stone-200 pt-2 text-sm lg:ml-auto lg:border-0 lg:pt-0"
+				class="flex items-center justify-between gap-3 border-t border-slate-200 pt-2 text-sm lg:ml-auto lg:border-0 lg:pt-0"
 			>
 				<a
 					href="/profile"
 					aria-current={isActive('/profile') ? 'page' : undefined}
 					class={[
-						'rounded-md px-3 py-2.5 font-medium transition-colors hover:bg-stone-100 lg:px-2.5 lg:py-1.5',
-						isActive('/profile') ? 'bg-brand-50 text-brand-800' : 'text-stone-700'
+						'rounded-md px-3 py-2.5 font-medium transition-colors hover:bg-slate-100 lg:px-2.5 lg:py-1.5',
+						isActive('/profile') ? 'bg-brand-50 text-brand-900' : 'text-slate-700'
 					]}
 				>
 					{data.profile?.full_name ?? data.user?.email}
@@ -114,6 +117,6 @@
 	</div>
 </header>
 
-<main id="main" class="mx-auto max-w-6xl px-4 py-6 sm:py-8 print:max-w-none print:p-0">
+<main id="main" class="px-4 py-6 sm:px-6 sm:py-8 lg:px-8 print:p-0">
 	{@render children()}
 </main>

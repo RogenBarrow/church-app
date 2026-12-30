@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 import { roleLabels } from '$lib/labels';
 import { canManageMembers } from '$lib/roles';
 import { memberColumns, memberFields } from '$lib/memberFields';
+import { canInvite } from '$lib/server/invite';
 
 /** @type {import('./$types').PageServerLoad} */
 export const load = async ({ locals, url, parent }) => {
@@ -84,5 +85,12 @@ export const load = async ({ locals, url, parent }) => {
 			}))
 	}));
 
-	return { members, teams, filters: { q, role, team } };
+	return {
+		members,
+		teams,
+		filters: { q, role, team },
+		// For the "Add member" pop-up: show the "send an invitation" tick box
+		// only if this server can send one (and only to someone who may add members)
+		canInvite: canManage && canInvite()
+	};
 };

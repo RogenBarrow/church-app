@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-	<circle cx="32" cy="32" r="30" fill="#52548a" />
+	<circle cx="32" cy="32" r="30" fill="#002e53" />
 	<path d="M32 10 L54 50 L46 56 L32 30 L18 56 L10 50 Z" fill="#fff" />
-	<path d="M32 38 L42 56 L22 56 Z" fill="#52548a" />
+	<path d="M32 38 L42 56 L22 56 Z" fill="#002e53" />
 </svg>

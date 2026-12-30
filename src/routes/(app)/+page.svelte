@@ -20,7 +20,8 @@
 	</p>
 {/if}
 
-<div class="mt-4 grid gap-4 md:grid-cols-2">
+<!-- 1 column on a phone, 2 on a tablet, 3 on a wide screen -->
+<div class="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 	<section class="card">
 		<h2>Next service</h2>
 
@@ -68,7 +69,7 @@
 	<section class="card">
 		<h2>Upcoming events</h2>
 
-		<ul class="mt-1 divide-y divide-stone-200">
+		<ul class="mt-1 divide-y divide-slate-200">
 			{#each data.events as event (event.id)}
 				<li class="py-2">
 					<a href="/events/{event.id}">{event.title}</a>
@@ -99,7 +100,7 @@
 			{#await data.teamSizes}
 				<p class="muted mt-2">Loading teams…</p>
 			{:then teams}
-				<ul class="mt-1 divide-y divide-stone-200">
+				<ul class="mt-1 divide-y divide-slate-200">
 					{#each teams as team (team.id)}
 						<li class="flex flex-wrap items-center justify-between gap-2 py-2">
 							<a href="/teams/{team.id}">{team.name}</a>

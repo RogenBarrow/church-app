@@ -19,7 +19,7 @@
 <!-- reset: false → after saving, the inputs keep what was typed -->
 <form
 	method="POST"
-	class="card my-4 flex max-w-md flex-col gap-3"
+	class="card form-grid my-4"
 	use:enhance={() =>
 		async ({ update }) =>
 			update({ reset: false })}

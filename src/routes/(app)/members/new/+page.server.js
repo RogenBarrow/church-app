@@ -1,17 +1,23 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { memberFieldsProblem, readMemberFields } from '$lib/memberFields';
-import { canManageMembers } from '$lib/roles';
+import { canManageMembers, isPastor } from '$lib/roles';
+import { readAccess, saveAccess } from '$lib/server/access';
 import { canInvite, inviteMember, requireMemberManager } from '$lib/server/invite';
 
 /** @type {import('./$types').PageServerLoad} */
-export const load = async ({ parent }) => {
+export const load = async ({ locals, parent }) => {
 	const { profile } = await parent();
 	if (!canManageMembers(profile)) {
 		error(403, { message: 'Solamente pastor i atministradó por agregá hende' });
 	}
 
+	// Pastors also choose a role and departments
+	const { data: teams } = isPastor(profile)
+		? await locals.supabase.from('teams').select('id, name').order('name')
+		: { data: [] };
+
 	// Show the "send an invitation" tick box only if this server can send one
-	return { canInvite: canInvite() };
+	return { canInvite: canInvite(), teams: teams ?? [] };
 };
 
 /** @satisfies {import('./$types').Actions} */
@@ -69,6 +75,15 @@ export const actions = {
 						? 'Tin un persona ku e adrès di email aki kaba'
 						: insertError.message
 			});
+		}
+
+		// Role and departments, BEFORE the invitation: the new account takes them
+		// over from this record. Only a pastor has these fields, and the database
+		// refuses anyone else. If it fails the person is on the list already, so
+		// their page tells what is missing.
+		const accessProblem = await saveAccess(locals.supabase, member.id, readAccess(formdata));
+		if (accessProblem) {
+			redirect(303, `/members/${member.id}?added=1&access_failed=1`);
 		}
 
 		if (wantsInvite && values.email) {

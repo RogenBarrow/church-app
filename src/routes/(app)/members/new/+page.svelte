@@ -1,10 +1,13 @@
 <script>
 	import { enhance } from '$app/forms';
 	import Icon from '$lib/components/Icon.svelte';
+	import AccessFields from '$lib/components/AccessFields.svelte';
 	import MemberFieldInputs from '$lib/components/MemberFieldInputs.svelte';
 
 	/** @type {import('./$types').PageProps} */
 	let { data, form } = $props();
+
+	let isPastor = $derived(data.profile?.role === 'pastor');
 </script>
 
 <svelte:head><title>Agregá persona · ARISE</title></svelte:head>
@@ -25,6 +28,11 @@
 <form method="POST" use:enhance class="card form-grid mt-7">
 	<!-- form.values: what was typed, sent back by the action when it fails -->
 	<MemberFieldInputs values={form?.values ?? {}} withEmail />
+
+	{#if isPastor}
+		<h2 class="mt-2">Ròl i departamento</h2>
+		<AccessFields teams={data.teams} />
+	{/if}
 
 	{#if data.canInvite}
 		<label class="col-span-full flex items-center gap-2">

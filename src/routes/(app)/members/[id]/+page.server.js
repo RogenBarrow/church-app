@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { roleLabels } from '$lib/labels';
 import { canManageMembers } from '$lib/roles';
+import { readAccess, saveAccess } from '$lib/server/access';
 import { canInvite, deleteAccount, inviteMember, requireMemberManager } from '$lib/server/invite';
 import { today } from '$lib/dates';
 import {
@@ -24,45 +24,51 @@ export const load = async ({ locals, params, parent }) => {
 
 	// Everything about one person, from five tables, in one round of queries.
 	// RLS narrows each of them for leaders (only their own team's people).
-	const [memberResult, assignmentsResult, blocksResult, rsvpsResult] = await Promise.all([
-		// The profile with its teams: profile → memberships → team
-		locals.supabase
-			.from('profiles')
-			.select(
-				`id, role, has_account, created_at, ${memberColumns}, team_members ( is_leader, teams ( id, name ) )`
-			)
-			.eq('id', params.id)
-			.maybeSingle(),
-		// Upcoming assignments. !inner + a filter on the embedded table:
-		// keep only assignments whose service is today or later.
-		locals.supabase
-			.from('service_assignments')
-			.select('id, role_name, status, services!inner ( id, service_date, theme, title )')
-			.eq('profile_id', params.id)
-			.eq('services.is_template', false)
-			.gte('services.service_date', from),
-		locals.supabase
-			.from('availability_blocks')
-			.select('id, starts_on, ends_on, note')
-			.eq('profile_id', params.id)
-			.gte('ends_on', from)
-			.order('starts_on'),
-		// RSVPs for upcoming events (pastors only: leaders can't read these)
-		isPastor
-			? locals.supabase
-					.from('event_rsvps')
-					.select('status, guests, events!inner ( id, title, starts_at )')
-					.eq('profile_id', params.id)
-					.gte('events.starts_at', new Date().toISOString())
-			: Promise.resolve({ data: [], error: null })
-	]);
+	const [memberResult, assignmentsResult, blocksResult, rsvpsResult, teamsResult] =
+		await Promise.all([
+			// The profile with its teams: profile → memberships → team
+			locals.supabase
+				.from('profiles')
+				.select(
+					`id, role, has_account, created_at, ${memberColumns}, team_members ( is_leader, teams ( id, name ) )`
+				)
+				.eq('id', params.id)
+				.maybeSingle(),
+			// Upcoming assignments. !inner + a filter on the embedded table:
+			// keep only assignments whose service is today or later.
+			locals.supabase
+				.from('service_assignments')
+				.select('id, role_name, status, services!inner ( id, service_date, theme, title )')
+				.eq('profile_id', params.id)
+				.eq('services.is_template', false)
+				.gte('services.service_date', from),
+			locals.supabase
+				.from('availability_blocks')
+				.select('id, starts_on, ends_on, note')
+				.eq('profile_id', params.id)
+				.gte('ends_on', from)
+				.order('starts_on'),
+			// RSVPs for upcoming events (pastors only: leaders can't read these)
+			isPastor
+				? locals.supabase
+						.from('event_rsvps')
+						.select('status, guests, events!inner ( id, title, starts_at )')
+						.eq('profile_id', params.id)
+						.gte('events.starts_at', new Date().toISOString())
+				: Promise.resolve({ data: [], error: null }),
+			// Every department, for the form where a pastor changes them
+			isPastor
+				? locals.supabase.from('teams').select('id, name').order('name')
+				: Promise.resolve({ data: [], error: null })
+		]);
 
 	// For a leader, someone outside their teams simply doesn't exist: RLS returns no row
 	if (memberResult.error || !memberResult.data) {
 		error(404, { message: 'No a haña e persona' });
 	}
 
-	const queryError = assignmentsResult.error ?? blocksResult.error ?? rsvpsResult.error;
+	const queryError =
+		assignmentsResult.error ?? blocksResult.error ?? rsvpsResult.error ?? teamsResult.error;
 	if (queryError) {
 		error(500, { message: queryError.message });
 	}
@@ -73,6 +79,7 @@ export const load = async ({ locals, params, parent }) => {
 		// Can this server send invitations, and delete login accounts, at all?
 		// (both need the secret key in .env)
 		canInvite: canManage && canInvite(),
+		allTeams: teamsResult.data ?? [],
 		member: {
 			id: /** @type {string} */ (member.id),
 			role: /** @type {string} */ (member.role),
@@ -208,20 +215,20 @@ export const actions = {
 			return fail(404, { message: 'No a haña e persona' });
 		}
 
+		// An administrator manages the members, but may not remove a pastor or
+		// another administrator (with or without a login): that would be a way
+		// around "only pastors decide who has which role"
+		if (target.role !== 'member' && me?.role !== 'pastor') {
+			return fail(403, {
+				message: 'Solamente un pastor por kita un pastor òf un atministradó'
+			});
+		}
+
 		if (target.has_account) {
 			// Removing your own account would log you out for good, and could
 			// leave the church without a pastor
 			if (target.id === user?.id) {
 				return fail(400, { message: 'Bo no por kita bo mes' });
-			}
-
-			// An administrator manages the members, but may not remove a pastor
-			// or another administrator: that would be a way around "only pastors
-			// decide who has which role"
-			if (target.role !== 'member' && me?.role !== 'pastor') {
-				return fail(403, {
-					message: 'Solamente un pastor por kita un pastor òf un atministradó'
-				});
 			}
 
 			const { error: accountError } = await deleteAccount(target.id);
@@ -252,25 +259,18 @@ export const actions = {
 		redirect(303, '/members?removed=1');
 	},
 
-	setRole: async ({ request, locals, params }) => {
-		const formdata = await request.formData();
-		const role = formdata.get('role');
+	// Role in the app and departments (pastors only)
+	setAccess: async ({ request, locals, params }) => {
+		const problem = await saveAccess(
+			locals.supabase,
+			params.id,
+			readAccess(await request.formData())
+		);
 
-		if (typeof role !== 'string' || !(role in roleLabels)) {
-			return fail(400, { message: 'Skohe un ròl' });
+		if (problem) {
+			return fail(400, { message: problem });
 		}
 
-		// Nobody may update profiles.role directly; the database function
-		// checks that the caller is a pastor and does the update itself.
-		const { error: roleError } = await locals.supabase.rpc('set_member_role', {
-			target_profile_id: params.id,
-			new_role: role
-		});
-
-		if (roleError) {
-			return fail(400, { message: roleError.message });
-		}
-
-		return { success: true, saved: 'role' };
+		return { success: true, saved: 'access' };
 	}
 };

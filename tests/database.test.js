@@ -400,3 +400,56 @@ test('copying a program copies positions and sections, as a new draft', async ()
 		1
 	);
 });
+
+test('a role given before someone has a login moves along to the login', async () => {
+	const role = (/** @type {string} */ email) =>
+		value(`select role from profiles where email = '${email}' and has_account`);
+	const leads = (/** @type {string} */ id) =>
+		value(`select count(*)::int from team_members where profile_id = '${id}' and is_leader`);
+
+	// Invited: approved and merged at once
+	const pastor = await addRecord('Paula', 'paula@example.com');
+	await refused('administrator', `select set_member_role('${pastor}', 'pastor')`);
+	await asPastor(`select set_member_role('${pastor}', 'pastor')`);
+	await asPastor(
+		`insert into team_members (team_id, profile_id, is_leader) values ('${media}', '${pastor}', true)`
+	);
+	const account = await signUp('paula@example.com', 'invited_at');
+	assert.equal(await role('paula@example.com'), 'pastor');
+	assert.equal(await leads(account), 1);
+
+	// Signed up without being on the list, or with an address that isn't
+	// confirmed: no role
+	await signUp('nobody@example.com');
+	assert.equal(await role('nobody@example.com'), 'member');
+	const other = await addRecord('Adam', 'adam@example.com');
+	await asPastor(`select set_member_role('${other}', 'administrator')`);
+	await db.exec(`insert into auth.users (email) values ('adam@example.com')`);
+	assert.equal(await role('adam@example.com'), 'member');
+	await db.exec(
+		`update auth.users set email_confirmed_at = now() where email = 'adam@example.com'`
+	);
+	assert.equal(await role('adam@example.com'), 'administrator');
+});
+
+test('only a pastor changes the address of someone with a role', async () => {
+	const change = (/** @type {string} */ id) =>
+		`update profiles set email = 'mine@example.com' where id = '${id}' returning email`;
+	const plain = await addRecord('Plain', 'plain@example.com');
+	const special = await addRecord('Special'); // no address yet: adding one counts too
+	const leader = await addRecord('Lead', 'lead@example.com');
+	await asPastor(`select set_member_role('${special}', 'pastor')`);
+	await asPastor(
+		`insert into team_members (team_id, profile_id, is_leader) values ('${media}', '${leader}', true)`
+	);
+
+	await allowed('administrator', change(plain));
+	await refused('administrator', change(special));
+	await refused('administrator', change(leader));
+	await allowed('pastor', change(special));
+	await allowed('administrator', `update profiles set phone = '1' where id = '${special}'`);
+
+	// The address of an account is never changed here
+	const { rows } = await as('pastor', change(people.member));
+	assert.equal(rows[0].email, 'member@example.com');
+});

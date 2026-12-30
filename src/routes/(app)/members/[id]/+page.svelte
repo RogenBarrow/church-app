@@ -1,6 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import AccessFields from '$lib/components/AccessFields.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import MemberFieldInputs from '$lib/components/MemberFieldInputs.svelte';
@@ -32,7 +33,7 @@
 	// ── Removing this member ──
 	let isSelf = $derived(data.member.id === data.user?.id);
 	// An administrator may not remove a pastor or another administrator
-	let outranksMe = $derived(data.member.has_account && data.member.role !== 'member' && !isPastor);
+	let outranksMe = $derived(data.member.role !== 'member' && !isPastor);
 	// Deleting a login account needs the secret key on the server (the same
 	// one invitations need). A member without a login can always be removed.
 	let needsSecretKey = $derived(data.member.has_account && !data.canInvite);
@@ -66,6 +67,11 @@
 		ora e skohe un kontraseña.
 	</p>
 {/if}
+{#if page.url.searchParams.has('access_failed')}
+	<p class="notice notice-wait">
+		E persona ta riba e lista, pero no por a warda e ròl òf e departamento. Purba di nobo aki bou.
+	</p>
+{/if}
 {#if page.url.searchParams.has('invite_failed')}
 	<p class="notice notice-wait">
 		E persona ta riba e lista, pero no por a manda e invitashon. Purba di nobo aki bou.
@@ -78,7 +84,7 @@
 {#if form?.success}
 	<p class="notice notice-ok" role="status">
 		<Icon name="check" />
-		{form.saved === 'role' ? 'E ròl ta wardá.' : 'E datonan ta wardá.'}
+		{form.saved === 'access' ? 'E ròl i e departamentonan ta wardá.' : 'E datonan ta wardá.'}
 	</p>
 {/if}
 
@@ -164,23 +170,33 @@
 			</section>
 		{/if}
 
-		{#if isPastor && data.member.has_account}
-			<form
-				method="POST"
-				action="?/setRole"
-				use:enhance
-				class="card flex flex-wrap items-end gap-3"
-			>
-				<label>
-					Kambia ròl
-					<select name="role">
-						{#each Object.entries(roleLabels) as [value, label] (value)}
-							<option {value} selected={data.member.role === value}>{label}</option>
-						{/each}
-					</select>
-				</label>
-				<button class="btn-secondary">Warda ròl</button>
-			</form>
+		{#if isPastor}
+			<!-- {#key}: after saving, a fresh form with what is in the database now -->
+			{#key JSON.stringify([data.member.role, data.teams])}
+				<form
+					method="POST"
+					action="?/setAccess"
+					class="card flex flex-col gap-4"
+					use:enhance={() =>
+						async ({ update }) =>
+							update({ reset: false })}
+				>
+					<h2>Ròl i departamento</h2>
+					{#if !data.member.has_account}
+						<p class="muted -mt-2">
+							E persona aki no tin login ainda. E ròl i e departamentonan ta kuminsá traha ora e
+							aseptá un invitashon.
+						</p>
+					{/if}
+					<AccessFields
+						teams={data.allTeams}
+						role={data.member.role}
+						memberships={data.teams}
+						{isSelf}
+					/>
+					<button class="btn-secondary self-start">Warda ròl i departamento</button>
+				</form>
+			{/key}
 		{/if}
 	</div>
 

@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import AccessFields from '$lib/components/AccessFields.svelte';
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import MemberFieldInputs from '$lib/components/MemberFieldInputs.svelte';
@@ -15,6 +16,7 @@
 	/** @type {import('./$types').PageProps} */
 	let { data, form } = $props();
 
+	let isPastor = $derived(data.profile?.role === 'pastor');
 	let canManage = $derived(canManageMembers(data.profile));
 	let hasFilters = $derived(Boolean(data.filters.q || data.filters.role || data.filters.team));
 
@@ -285,6 +287,13 @@
 			</div>
 
 			<MemberFieldInputs values={{}} withEmail />
+
+			{#if isPastor}
+				<h3 class="mt-2 sm:col-span-2">Ròl i departamento</h3>
+				<div class="flex flex-col gap-4 sm:col-span-2">
+					<AccessFields teams={data.teams} />
+				</div>
+			{/if}
 
 			{#if data.canInvite}
 				<label class="flex items-center gap-3 sm:col-span-2">

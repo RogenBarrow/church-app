@@ -36,7 +36,7 @@ const WEEKDAYS = [
 	'Djasabra'
 ];
 
-export const WEEKDAYS_SHORT = ['Dum', 'Lun', 'Mar', 'Ras', 'Wep', 'Bièr', 'Sab'];
+export const WEEKDAYS_SHORT = ['Dum', 'Lun', 'Mar', 'Djár', 'Wep', 'Bièr', 'Sab'];
 
 const MONTHS = [
 	'yanüari',
@@ -133,6 +133,16 @@ export function formatDateTime(timestamp) {
 	if (!timestamp) return '';
 	const [date, time] = timestampToLocalInput(timestamp).split('T');
 	return `${formatDate(date)}, ${time}`;
+}
+
+/**
+ * The day of an exact moment, in Curaçao: "2026-12-31T02:30:00+00:00" → "30 des 2026"
+ * (for "since …", where the weekday and the time don't matter)
+ * @param {string | null | undefined} timestamp
+ * @returns {string}
+ */
+export function formatDayOf(timestamp) {
+	return formatShortDate(timestampToLocalInput(timestamp).split('T')[0]);
 }
 
 /**

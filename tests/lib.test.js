@@ -12,9 +12,12 @@ import { computeProgramEnd, computeSchedule } from '../src/lib/program.js';
 
 test('dates are written in Papiamentu, in Curaçao time', () => {
 	assert.equal(dates.formatDate('2026-11-15'), 'Dum 15 nov 2026');
+	assert.equal(dates.formatDate('2026-12-30'), 'Djár 30 des 2026');
 	assert.equal(dates.formatLongDate('2026-12-30'), 'Djárason 30 desèmber');
 	// 01:30 UTC on Monday is still Sunday evening in Curaçao
 	assert.equal(dates.formatDateTime('2026-11-16T01:30:00+00:00'), 'Dum 15 nov 2026, 21:30');
+	assert.equal(dates.formatDayOf('2026-12-31T02:30:00+00:00'), '30 des 2026');
+	assert.equal(dates.formatDayOf(null), '');
 	assert.equal(dates.formatDate(null), '');
 });
 

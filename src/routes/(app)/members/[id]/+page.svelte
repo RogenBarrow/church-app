@@ -5,7 +5,7 @@
 	import Avatar from '$lib/components/Avatar.svelte';
 	import Icon from '$lib/components/Icon.svelte';
 	import MemberFieldInputs from '$lib/components/MemberFieldInputs.svelte';
-	import { formatDate, formatDateTime, formatShortDate } from '$lib/dates';
+	import { formatDate, formatDateTime, formatDayOf, formatShortDate } from '$lib/dates';
 	import { depStyle } from '$lib/departments';
 	import {
 		assignmentStatusLabels,
@@ -142,7 +142,7 @@
 					</div>
 					<div class="py-2 sm:grid sm:grid-cols-[12rem_1fr] sm:gap-3">
 						<dt class="font-bold text-muted">Riba e lista for di</dt>
-						<dd>{formatDateTime(data.member.created_at)}</dd>
+						<dd>{formatDayOf(data.member.created_at)}</dd>
 					</div>
 				</dl>
 			</section>

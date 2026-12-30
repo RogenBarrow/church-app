@@ -453,3 +453,14 @@ test('only a pastor changes the address of someone with a role', async () => {
 	const { rows } = await as('pastor', change(people.member));
 	assert.equal(rows[0].email, 'member@example.com');
 });
+
+test('someone keeps their "on the list since" date when they get a login', async () => {
+	const record = await addRecord('Olga', 'olga@example.com');
+	await db.exec(`update profiles set created_at = '2026-11-09T14:00:00Z' where id = '${record}'`);
+	const account = await signUp('olga@example.com', 'invited_at');
+	assert.notEqual(account, record);
+	assert.equal(
+		await value(`select created_at = '2026-11-09T14:00:00Z' from profiles where id = '${account}'`),
+		true
+	);
+});

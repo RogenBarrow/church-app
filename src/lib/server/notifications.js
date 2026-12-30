@@ -166,7 +166,7 @@ export async function notifyAssigned(supabase, origin, { serviceId, assignments,
 				.join('\n\n'),
 			html: emailHtml({
 				origin,
-				label: 'Rol di sirbishi',
+				label: 'Programa di sirbishi',
 				title: 'Bo ta sirbi',
 				paragraphs: [
 					escapeHtml(greeting),

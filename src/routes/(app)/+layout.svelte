@@ -17,7 +17,7 @@
 	let mainLinks = $derived(
 		[
 			{ href: '/', label: 'Inisio', icon: 'home', show: data.isApproved },
-			{ href: '/rota', label: 'Rol di sirbishi', icon: 'rota', show: data.isApproved },
+			{ href: '/rota', label: 'Programa di sirbishi', icon: 'rota', show: data.isApproved },
 			{ href: '/calendar', label: 'Kalender', icon: 'calendar', show: data.isApproved },
 			{ href: '/teams', label: 'Departamentonan', icon: 'users', show: isPastor || isLeader },
 			{
@@ -47,7 +47,7 @@
 	// rest is behind "Mas".
 	const barLinks = [
 		{ href: '/', label: 'Inisio', icon: 'home' },
-		{ href: '/rota', label: 'Rol', icon: 'rota' },
+		{ href: '/rota', label: 'Programa', icon: 'rota' },
 		{ href: '/calendar', label: 'Kalender', icon: 'calendar' },
 		{ href: '/schedule', label: 'Mi orario', icon: 'check' }
 	];

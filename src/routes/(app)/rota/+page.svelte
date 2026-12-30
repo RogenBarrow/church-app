@@ -96,7 +96,7 @@
 	}
 </script>
 
-<svelte:head><title>Rol di sirbishi · ARISE</title></svelte:head>
+<svelte:head><title>Programa di sirbishi · ARISE</title></svelte:head>
 
 <header class="page-header">
 	<div>
@@ -107,7 +107,7 @@
 					? 'Siman ku ta bini'
 					: 'Siman'}
 		</p>
-		<h1>Rol di sirbishi</h1>
+		<h1>Programa di sirbishi</h1>
 		<p class="lead mt-3">{formatShortDate(data.monday)} – {formatShortDate(data.sunday)}</p>
 	</div>
 	{#if positions.length > 0}
